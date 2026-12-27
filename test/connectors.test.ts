@@ -21,8 +21,8 @@ const api = (copy: (text: string) => void = () => {}) => createApi({
         get: () => false,
         set() {},
     },
-    claudeConfig: () => ({ mcpServers: { 'net-worth': {
-        command: 'Net Worth.exe',
+    claudeConfig: () => ({ mcpServers: { 'ush-finance': {
+        command: 'Ush Finance.exe',
         args: ['mcp.js', '--data', 'test data'],
     }, }, }),
 })
@@ -400,8 +400,8 @@ test('Connect Claude copies the displayed JSON and command separately', async ()
     await handlers.copySetup('json')
     await handlers.copySetup('terminal')
     expect(clipboard).toEqual([setup.json, setup.terminal])
-    expect(JSON.parse(clipboard[0]).mcpServers['net-worth'].command).toBe('Net Worth.exe')
-    expect(clipboard[1]).toContain('"Net Worth.exe" "mcp.js" "--data" "test data"')
+    expect(JSON.parse(clipboard[0]).mcpServers['ush-finance'].command).toBe('Ush Finance.exe')
+    expect(clipboard[1]).toContain('"Ush Finance.exe" "mcp.js" "--data" "test data"')
 })
 
 test('IPC reports failed clipboard writes and rejects unknown requests', async () => {

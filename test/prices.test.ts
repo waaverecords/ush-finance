@@ -364,7 +364,7 @@ test('marks are numbered across pages, and every price is asked about once', () 
     }
 })
 test('an old database is upgraded', () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'nw-test-')), 'o.db'), c = new DatabaseSync(file)
+    const file = join(mkdtempSync(join(tmpdir(), 'ush-finance-test-')), 'o.db'), c = new DatabaseSync(file)
     c.exec("CREATE TABLE assets(id INTEGER PRIMARY KEY,name TEXT,category TEXT,details TEXT,purchase_price REAL,purchase_date TEXT,value REAL,valued_on TEXT,yearly_change_pct REAL,recheck_days INTEGER); INSERT INTO assets VALUES(1,'x','car',NULL,NULL,NULL,5,'2026-01-01',0,90)")
     c.close()
     expect(money.listAssets(db.connect(file)._unsafeUnwrap())[0].pending).toBeNull()

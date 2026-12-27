@@ -334,7 +334,7 @@ export function Connections() {
                 <h3 className="mb-1 text-[13px] font-semibold">Claude desktop app</h3>
                 <ol className="mb-4 list-decimal space-y-1 pl-5 text-[13px]">
                     <li>In the Claude desktop app, open Settings, Developer, Edit Config.</li>
-                    <li>Paste this in. If the file already has "mcpServers", add only the "net-worth" part inside it.</li>
+                    <li>Paste this in. If the file already has "mcpServers", add only the "ush-finance" part inside it.</li>
                     <li>Quit Claude fully and open it again.</li>
                 </ol>
                 <pre className="mb-4 overflow-x-auto rounded-xl bg-fill p-4 text-xs select-text">{config?.json}</pre>

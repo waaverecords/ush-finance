@@ -1,4 +1,4 @@
-# Net Worth
+# Ush Finance
 
 A private personal finance app for one person in Canada. It runs only on their computer: an Electron app plus an MCP server.
 README.md explains it to the user. This file is for whoever changes the code.
@@ -9,8 +9,8 @@ Electron, React, TypeScript, Tailwind 4, Base UI, Zustand, Tabler icons and encr
 
 - `npm run dev` with live reload, `npm run demo` with made-up data, `npm start` with the real data.
 - `npm run check` for formatting, types and Oxlint, `npm test` for tests (fake network, fake password store, temporary databases).
-- `npm run dist` builds `dist/Net-Worth-Setup.exe`. The user runs the installed app, so changes reach them only after installing again.
-- `NETWORTH_HOME=<folder>` points the app at other data. Test on a copy, never on the real file.
+- `npm run dist` builds `dist/Ush-Finance-Setup.exe`. The user runs the installed app, so changes reach them only after installing again.
+- `USH_FINANCE_HOME=<folder>` points the app at other data. Test on a copy, never on the real file.
 
 ## Layout
 
@@ -35,7 +35,7 @@ Electron, React, TypeScript, Tailwind 4, Base UI, Zustand, Tabler icons and encr
 ## Design choices to keep in mind
 
 - Nothing can move money. Coinbase keys that can trade or transfer are refused, and SnapTrade is asked for read access.
-- Keys live in the computer's password store, never in files, the database or git. Real data is in `%USERPROFILE%\NetWorthData`, outside this folder.
+- Keys live in the computer's password store, never in files, the database or git. Real data is in `%USERPROFILE%\ush-finance-data` (older installs use `%USERPROFILE%\NetWorthData`), outside this folder.
 - On Windows, some keys still sit where the Python version put them, one of them under the bare name `networth-app`. `secrets.ts` reads both places. Don't simplify it away.
 - Text from banks and web pages is untrusted. The window inserts it as text, never as HTML, and only opens https links, in the browser.
 - Code finds the prices on a page; the AI only labels them. Small models copied quotes and numbers badly when asked to extract.

@@ -1,21 +1,52 @@
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, expect, test } from 'vitest'
-import { connect, one, rows, setSetting, settings } from '../src/main/db'
+import { connect, databasePath, defaultData, one, paths, rows, setSetting, settings } from '../src/main/db'
 import { useStore } from '../src/main/secrets'
 
 let file: string
 let key: string | null
 beforeEach(() => {
-    file = join(mkdtempSync(join(tmpdir(), 'nw-test-')), 'test.db')
+    file = join(mkdtempSync(join(tmpdir(), 'ush-finance-test-')), 'test.db')
     key = null
     useStore({
         get: () => key,
         set: (_, value) => { key = value },
         drop: () => { key = null },
     })
+})
+
+test('a migrated database takes precedence over the retained original', () => {
+    const home = dirname(file), current = join(home, 'ush-finance-data'), legacy = join(home, 'NetWorthData')
+    expect(defaultData(home)).toBe(current)
+    mkdirSync(legacy)
+    connect(join(legacy, 'networth.db'))._unsafeUnwrap().close()
+    expect(defaultData(home)).toBe(legacy)
+    mkdirSync(current)
+    expect(defaultData(home)).toBe(legacy)
+    connect(join(current, 'ush-finance.db'))._unsafeUnwrap().close()
+    expect(defaultData(home)).toBe(current)
+})
+
+test('new installs use ush-finance.db and existing installs reopen their encrypted database', () => {
+    const original = paths.data
+    paths.data = dirname(file)
+    try {
+        expect(databasePath()).toBe(join(paths.data, 'ush-finance.db'))
+        const old = connect(join(paths.data, 'networth.db'))._unsafeUnwrap()
+        setSetting(old, 'region', 'ON')
+        old.close()
+        const reopened = connect()._unsafeUnwrap()
+        try {
+            expect(settings(reopened).region).toBe('ON')
+        } finally {
+            reopened.close()
+        }
+    } finally {
+        paths.data = original
+    }
 })
 
 test('encrypted database and WAL protect saved values and reopen with the same key', () => {

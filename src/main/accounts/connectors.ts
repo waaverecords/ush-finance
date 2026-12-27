@@ -94,7 +94,7 @@ async function plaid(path: string, body: Row): Promise<any> {
 /** A one-time page on Plaid's site where the user signs in to the bank. */
 export async function plaidLink(con: Con, item?: string | null) {
     const body: Row = {
-        client_name: 'Net Worth',
+        client_name: 'Ush Finance',
         language: 'en',
         country_codes: [db.settings(con).country],
         user: { client_user_id: 'local-user' },

@@ -1,9 +1,9 @@
 {
-    "name": "net-worth",
-    "productName": "Net Worth",
-    "version": "2.0.0",
+    "name": "ush-finance",
+    "productName": "Ush Finance",
+    "version": "0.0.0-alpha.1",
     "description": "A private personal finance app that runs on your own computer.",
-    "author": "Net Worth",
+    "author": "Michael Nadeau",
     "private": true,
     "type": "module",
     "main": "out/main/index.js",

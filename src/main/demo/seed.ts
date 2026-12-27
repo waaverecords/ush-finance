@@ -157,5 +157,6 @@ function seed(con: db.Con) {
 function paths() {
     db.paths.data = join(db.paths.data, 'demo')
     mkdirSync(db.paths.data, { recursive: true })
-    for (const end of ['', '-wal', '-shm']) rmSync(join(db.paths.data, 'networth.db' + end), { force: true })
+    const database = db.databasePath()
+    for (const end of ['', '-wal', '-shm']) rmSync(database + end, { force: true })
 }

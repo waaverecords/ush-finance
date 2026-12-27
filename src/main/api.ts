@@ -365,8 +365,8 @@ export function createApi(ctx: Context) {
         setAutostart(b: Row) { realOnly(); ctx.autostart.set(!!b.on); ctx.changed(); return {} },
         claudeConfig() {
             const config = ctx.claudeConfig()
-            const { command, args } = config.mcpServers['net-worth']
-            const terminal = `claude mcp add --scope user net-worth -e ELECTRON_RUN_AS_NODE=1 -- ${[command, ...args].map(a => `"${a}"`).join(' ')}`
+            const { command, args } = config.mcpServers['ush-finance']
+            const terminal = `claude mcp add --scope user ush-finance -e ELECTRON_RUN_AS_NODE=1 -- ${[command, ...args].map(a => `"${a}"`).join(' ')}`
             return {
                 json: JSON.stringify(config, null, 2),
                 terminal,

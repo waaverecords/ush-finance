@@ -12,7 +12,7 @@ export function fresh() {
         set: (n, v) => { kept.set(n, v) },
         drop: n => { kept.delete(n) },
     })
-    const con = db.connect(join(mkdtempSync(join(tmpdir(), 'nw-test-')), 't.db'))._unsafeUnwrap()
+    const con = db.connect(join(mkdtempSync(join(tmpdir(), 'ush-finance-test-')), 't.db'))._unsafeUnwrap()
     db.setSetting(con, 'fx', {
         date: db.today(),
         rates: {

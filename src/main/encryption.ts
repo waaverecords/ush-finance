@@ -19,7 +19,7 @@ function header(path: string) {
 
 export function unlock(con: Database.Database, path: string) {
     // Serialize first use between Electron and MCP before either can write a key.
-    const lock = new Database(join(tmpdir(), 'networth-key.lock'), { timeout: 20000 })
+    const lock = new Database(join(tmpdir(), 'ush-finance-key.lock'), { timeout: 20000 })
     try {
         lock.transaction(() => {
             const prefix = header(path)
@@ -35,7 +35,7 @@ export function unlock(con: Database.Database, path: string) {
             if (plain) {
                 // Switching modes checkpoints the old WAL before rekeying.
                 if (con.pragma('journal_mode = DELETE', { simple: true }) !== 'delete')
-                    throw new Error('Close other copies of Net Worth before upgrading the database.')
+                    throw new Error('Close other copies of Ush Finance before upgrading the database.')
                 if (con.rekey(key) !== 0) throw new Error('Could not encrypt the database.')
             } else if (con.key(key) !== 0) throw new Error('Could not unlock the database.')
             con.prepare('SELECT count(*) FROM sqlite_schema').get()

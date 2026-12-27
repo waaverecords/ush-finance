@@ -23,7 +23,8 @@ if (opened.isErr()) {
 const con = opened.value
 
 const server = new McpServer({
-    name: 'Net Worth',
+    name: 'ush-finance',
+    title: 'Ush Finance',
     version: '2.0.0',
 }, {
     instructions: `The user's real finances. get_net_worth says which currency amounts are in, and which country the user lives in.

@@ -36,7 +36,7 @@ test('all feature pages render the encrypted demo through the IPC and Zustand st
         set: (_, value) => { key = value },
         drop() {},
     })
-    paths.data = mkdtempSync(join(tmpdir(), 'nw-demo-'))
+    paths.data = mkdtempSync(join(tmpdir(), 'ush-finance-demo-'))
     const con = build()._unsafeUnwrap()
     try {
         const { handlers } = createApi({
@@ -51,7 +51,7 @@ test('all feature pages render the encrypted demo through the IPC and Zustand st
             },
             claudeConfig: () => ({}),
         })
-        vi.stubGlobal('window', { networth: { call: (name: string) => invoke(handlers, name) } })
+        vi.stubGlobal('window', { 'ush-finance': { call: (name: string) => invoke(handlers, name) } })
         expect((await reload()).isOk()).toBe(true)
         expect(useApp.getState().s?.accounts.length).toBeGreaterThan(0)
         for (const Page of [Overview, Accounts, Investments, Activity, Goals, Things, Connections, Settings])

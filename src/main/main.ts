@@ -12,8 +12,8 @@ const DEMO = process.argv.includes('--demo'), HIDDEN = process.argv.includes('--
 const PAGE = join(import.meta.dirname, '../renderer/index.html'), ICON = join(import.meta.dirname, '../../build/icon.png')
 let win: BrowserWindow | null = null, tray: Tray | null = null, quitting = false
 
-app.setAppUserModelId('local.networth')
-if (DEMO) app.setPath('userData', join(app.getPath('appData'), 'net-worth-demo'))
+app.setAppUserModelId('local.ush-finance')
+if (DEMO) app.setPath('userData', join(app.getPath('appData'), 'ush-finance-demo'))
 if (!app.requestSingleInstanceLock()) app.quit()
 else void app.whenReady().then(start)
 
@@ -42,9 +42,9 @@ function setTray(on: boolean) {
         width: 16,
         height: 16,
     }))
-    tray.setToolTip('Net Worth')
+    tray.setToolTip('Ush Finance')
     tray.setContextMenu(Menu.buildFromTemplate([{
-        label: 'Open Net Worth',
+        label: 'Open Ush Finance',
         click: show,
     }, { type: 'separator' }, {
         label: 'Quit',
@@ -71,7 +71,7 @@ function show() {
         minHeight: 560,
         show: false,
         icon: ICON,
-        title: 'Net Worth',
+        title: 'Ush Finance',
         backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0f16' : '#eef2f7',
         titleBarStyle: 'hidden',
         ...(process.platform === 'darwin' ? { trafficLightPosition: {
@@ -100,7 +100,7 @@ function start() {
     place.models = join(app.getPath('userData'), 'models')
     const opened = DEMO ? demo.build() : db.connect()
     if (opened.isErr()) {
-        dialog.showErrorBox('Could not open Net Worth', opened.error)
+        dialog.showErrorBox('Could not open Ush Finance', opened.error)
         app.quit()
         return
     }
@@ -122,7 +122,7 @@ function start() {
             if ((await clipboard.readText()).replaceAll('\r\n', '\n') !== text.replaceAll('\r\n', '\n'))
                 throw new Error('Could not copy the setup. Select the text and copy it manually.')
         },
-        claudeConfig: () => ({ mcpServers: { 'net-worth': {
+        claudeConfig: () => ({ mcpServers: { 'ush-finance': {
             command: process.execPath,
             args: [join(import.meta.dirname, 'mcp.js'), '--data', db.paths.data],
             env: { ELECTRON_RUN_AS_NODE: '1' },

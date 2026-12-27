@@ -75,7 +75,7 @@ export const MODELS: Local[] = [
     },
 ]
 const SMALLEST = MODELS.at(-1)!
-export const place = { models: join(homedir(), '.networth-models') } // the app points this at its own folder
+export const place = { models: join(homedir(), '.ush-finance-models') } // the app points this at its own folder
 export const pull = {
     running: false,
     percent: 0,
@@ -133,7 +133,7 @@ function run(file: string, args: string[], input: string, cwd: string, timeout: 
     })
 }
 
-const tempDir = () => mkdtempSync(join(tmpdir(), 'networth-'))
+const tempDir = () => mkdtempSync(join(tmpdir(), 'ush-finance-'))
 const cleanup = (dir: string) => { try { rmSync(dir, {
     recursive: true,
     force: true,

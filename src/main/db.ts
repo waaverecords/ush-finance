@@ -1,5 +1,5 @@
 /** Local storage. Everything lives in one SQLite file in the user's home folder. */
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3-multiple-ciphers'
@@ -11,7 +11,21 @@ export type Con = Database.Database
 export type Row = Record<string, any>
 type Params = Record<string, string | number | bigint | null | Uint8Array>
 
-export const paths = { data: process.env.NETWORTH_HOME || join(homedir(), 'NetWorthData') }
+export function defaultData(home: string) {
+    const current = join(home, 'ush-finance-data')
+    const legacy = join(home, 'NetWorthData')
+    if (existsSync(join(current, 'ush-finance.db'))) return current
+    return existsSync(join(legacy, 'networth.db')) ? legacy : current
+}
+
+export const paths = { data: process.env.USH_FINANCE_HOME || process.env.NETWORTH_HOME || defaultData(homedir()) }
+
+// Keep existing databases and their SQLite sidecar files together.
+export function databasePath() {
+    const current = join(paths.data, 'ush-finance.db')
+    const legacy = join(paths.data, 'networth.db')
+    return existsSync(current) || !existsSync(legacy) ? current : legacy
+}
 
 const migrations = import.meta.glob<string>('../../migrations/*.sql', {
     eager: true,
@@ -77,7 +91,7 @@ export const connect = Result.fromThrowable((path?: string): Con => {
             recursive: true,
             mode: 0o700,
         })
-        path = join(paths.data, 'networth.db')
+        path = databasePath()
     }
     const con = new Database(path, { timeout: 20000 })
     try {

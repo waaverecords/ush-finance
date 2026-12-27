@@ -1,5 +1,5 @@
-appId: local.networth
-productName: Net Worth
+appId: local.ush-finance
+productName: Ush Finance
 directories: { output: dist, buildResources: build }
 files:
     - out/**
@@ -20,10 +20,11 @@ win:
     target: [{ target: nsis, arch: [x64] }]
     icon: build/icon.png
 nsis:
+    uninstallDisplayName: ${productName}
     oneClick: true
     perMachine: false
     createDesktopShortcut: true
-    artifactName: Net-Worth-Setup.${ext}
+    artifactName: Ush-Finance-Setup.${ext}
 mac:
     target: [dmg]
     icon: build/icon.png

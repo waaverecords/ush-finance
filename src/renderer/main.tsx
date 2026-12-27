@@ -43,7 +43,7 @@ const PAGES: Record<Page, [string, Icon, () => React.ReactNode]> = {
     connections: ['Connections', Link2, Connections],
     settings: ['Settings', Cog, Settings],
 }
-const mac = window.networth.platform === 'darwin'
+const mac = window['ush-finance'].platform === 'darwin'
 
 const initial = location.hash.slice(1)
 if (Object.hasOwn(PAGES, initial)) useApp.setState({ page: initial as Page })
@@ -51,7 +51,7 @@ if (Object.hasOwn(PAGES, initial)) useApp.setState({ page: initial as Page })
 function App() {
     const { s, page, now } = useApp()
     useEffect(() => {
-        document.title = page === 'overview' ? 'Net Worth' : `Net Worth - ${PAGES[page][0]}`
+        document.title = page === 'overview' ? 'Ush Finance' : `Ush Finance - ${PAGES[page][0]}`
     }, [page])
     useEffect(() => {
         const t = setInterval(() => useApp.setState({ now: Date.now() }), 60_000)
@@ -59,7 +59,7 @@ function App() {
     }, []) // keeps "5 min ago" true
     useEffect(() => {
         void attempt(reload)
-        return window.networth.onChanged((message) => {
+        return window['ush-finance'].onChanged((message) => {
             if (typeof message === 'string') say(message)
             else if (message) {
                 const { saved = 0, waiting = 0, failed = 0 } = message.prices ?? {}
@@ -146,7 +146,7 @@ function App() {
                     <div className={twMerge('glass flex flex-1 flex-col rounded-2xl p-2.5', mac && 'pt-10')}>
                         <div className="flex h-11 items-center gap-2.5 px-2.5 max-lg:justify-center max-lg:px-0">
                             <Mark />
-                            <span className="font-semibold tracking-[-0.01em] max-lg:hidden">Net Worth</span>
+                            <span className="font-semibold tracking-[-0.01em] max-lg:hidden">Ush Finance</span>
                             {s.demo && (
                                 <span className="max-lg:hidden">
                                     <Badge color="warn">Demo</Badge>

@@ -1,10 +1,10 @@
-# Net Worth
+# Ush Finance
 
 A private app that adds up what you own and owe. It runs on your own computer.
 
 ## Install
 
-Run `dist\Net-Worth-Setup.exe`. It installs for you only, opens the app, and adds a desktop shortcut.
+Run `dist\Ush-Finance-Setup.exe`. It installs for you only, opens the app, and adds a desktop shortcut.
 Windows may warn you, because the file isn't signed: choose More info, then Run anyway.
 
 If the file isn't there, or after changing the code, install [Node.js](https://nodejs.org) 22 or newer and run `npm install`, then `npm run dist` in this folder.
@@ -42,11 +42,11 @@ In **Settings** you can change that, give a category its own number of days or i
 On the **Connections** page, choose **Show the setup**. It gives you what to paste in the Claude desktop app, or one command for Claude Code.
 Claude can then query your net worth, accounts, holdings, transactions, cash flow, goals, things and connections, and run projections.
 It can also add and delete things and goals. A delete can't be undone.
-The Net Worth window doesn't need to be open.
+The Ush Finance window doesn't need to be open.
 
 ## Where things are kept
 
-- The app encrypts `NetWorthData/networth.db` in your home folder on first open, including existing databases. Close older versions and back up the folder securely before upgrading.
+- Ush Finance uses `ush-finance-data/ush-finance.db` in your home folder. If it is absent, the app can still open `NetWorthData/networth.db`. The app encrypts the database on first open. Close older versions and back up the folder securely before upgrading.
 - Back up the database and keep access to the original system password store. The database file alone cannot be restored without its key. Older plaintext copies remain unencrypted.
 - Your keys: your computer's password store (Credential Manager or Keychain).
 - Price searches send the item's name and details to the price sources. With Claude Code or Codex, the text of the price pages goes there too and counts toward your plan. When one of them searches by itself, it also gets your country, region and currency. Balances are never part of it.
