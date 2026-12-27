@@ -16,7 +16,7 @@ Electron, React, TypeScript, Tailwind 4, Base UI, Zustand, Tabler icons and encr
 
 - `src/main/main.ts` starts Electron. `api.ts` handles app requests. `mcp/server.ts` runs separately with ELECTRON_RUN_AS_NODE=1.
 - Keep business logic in the accounts, finance, pricing and settings folders. Shared infrastructure lives directly under `src/main`.
-- Add a new numbered SQL file to `migrations/` for every schema change. Leave applied files intact. Use named bindings such as `:id` and `{ id }`.
+- Add a new numbered SQL file to `src/main/migrations/` for every schema change. Leave applied files intact. Use named bindings such as `:id` and `{ id }`.
 - The desktop and MCP processes use the same password store. Never log or export the database key. Test upgrades with disposable data.
 - Keep renderer pages and forms in feature folders. Follow `src/renderer/README.md` and `src/renderer/ui/README.md`. Each theme has one stylesheet.
 - Use neverthrow Result or ResultAsync for fallible operations. Handle errors at the caller and keep IPC replies serializable.

@@ -27,7 +27,7 @@ export function databasePath() {
     return existsSync(current) || !existsSync(legacy) ? current : legacy
 }
 
-const migrations = import.meta.glob<string>('../../migrations/*.sql', {
+const migrations = import.meta.glob<string>('./migrations/*.sql', {
     eager: true,
     query: '?raw',
     import: 'default',
@@ -35,7 +35,7 @@ const migrations = import.meta.glob<string>('../../migrations/*.sql', {
 
 function migrate(con: Con) {
     tx(con, () => {
-        con.exec(migrations['../../migrations/000_migrations.sql'])
+        con.exec(migrations['./migrations/000_migrations.sql'])
         const applied = new Set(rows(con, 'SELECT name FROM migrations').map(r => r.name))
         for (const path of Object.keys(migrations).sort()) {
             const name = path.split('/').pop()!
