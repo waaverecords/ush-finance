@@ -255,7 +255,7 @@ export function Connections() {
                         <h3 className="text-[13px] font-semibold">Coinbase key</h3>
                         <p className="mt-1 mb-4 flex-1 text-xs text-soft">
                             Create one at <Ext to="https://portal.cdp.coinbase.com">portal.cdp.coinbase.com</Ext> with View only
-                            and ECDSA. Keys that can move money are refused.
+                            using Ed25519 (recommended) or ECDSA.
                         </p>
                         <Button
                             disabled={off}

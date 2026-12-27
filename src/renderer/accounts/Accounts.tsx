@@ -153,7 +153,7 @@ export function Accounts() {
                                         <span
                                             key="name"
                                             title={h.name}
-                                        >{h.symbol || h.name}</span>,
+                                        >{a.source === 'coinbase' && /^staked\b/i.test(h.name) ? h.name : h.symbol || h.name}</span>,
                                         amount(h.units),
                                         cents(h.units * h.price, h.currency || undefined),
                                     ])}

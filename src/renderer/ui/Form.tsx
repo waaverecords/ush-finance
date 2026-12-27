@@ -29,7 +29,7 @@ export interface FieldSpec {
     key: string
     label: string
     value?: unknown
-    kind?: 'text' | 'number' | 'date' | 'password' | 'area' | 'select' | 'switch'
+    kind?: 'text' | 'number' | 'date' | 'password' | 'area' | 'secretArea' | 'select' | 'switch'
     options?: [string, string][]
     note?: string
     hint?: string
@@ -92,12 +92,15 @@ export function Form({ fields, save, close, extra, remove, reset, submitLabel = 
                                     options={f.options!}
                                     onValueChange={(x) => set({ [f.key]: x })}
                                 />
-                            ) : f.kind === 'area' ? (
+                            ) : f.kind === 'area' || f.kind === 'secretArea' ? (
                                 <textarea
+                                    spellCheck={f.kind === 'secretArea' ? false : undefined}
+                                    autoComplete={f.kind === 'secretArea' ? 'off' : undefined}
                                     required={f.required}
                                     value={v[f.key]}
                                     onChange={(e) => set({ [f.key]: e.target.value })}
-                                    className={twMerge(FIELD, 'h-32 py-2 font-mono text-xs resize-none')}
+                                    className={twMerge(FIELD, 'h-32 py-2 font-mono text-xs resize-none',
+                                        f.kind === 'secretArea' && '[-webkit-text-security:disc]')}
                                 />
                             ) : (
                                 <Input

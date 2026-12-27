@@ -194,13 +194,78 @@ test('opening the app and its hourly work never contact the bank unless asked', 
 })
 
 const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+test('Coinbase accepts quoted, escaped and flattened PEM in either form', () => {
+    const id = 'example'
+    const pem = privateKey.export({
+        type: 'pkcs8',
+        format: 'pem',
+    }).toString()
+    for (const secret of [JSON.stringify(pem), pem.replace(/\n/g, '\\r\\n'), pem.replace(/\n/g, '')]) {
+        const input = {
+            id,
+            secret,
+        }
+        for (const value of [input, JSON.stringify(input)]) {
+            expect(connectors.parseCoinbaseKey(value).privateKey).toBe(pem)
+        }
+    }
+})
+
+test('Coinbase signs with Ed25519 from both forms and after reloading the saved key', async () => {
+    const pair = generateKeyPairSync('ed25519')
+    const jwk = pair.privateKey.export({ format: 'jwk' })
+    const secret = Buffer.concat([Buffer.from(jwk.d!, 'base64url'), Buffer.from(jwk.x!, 'base64url')]).toString('base64')
+    const id = 'example'
+    let transfer = true
+    net((u, _, headers) => {
+        const [h, p, s] = headers.get('authorization')!.slice(7).split('.')
+        expect(JSON.parse(Buffer.from(h, 'base64url').toString()).alg).toBe('EdDSA')
+        expect(JSON.parse(Buffer.from(p, 'base64url').toString()).sub).toBe(id)
+        expect(verify(null, Buffer.from(`${h}.${p}`), pair.publicKey, Buffer.from(s, 'base64url'))).toBe(true)
+        if (u.pathname.includes('key_permissions')) return {
+            can_view: true,
+            can_trade: false,
+            can_transfer: transfer,
+        }
+        return {
+            portfolios: [],
+            accounts: [],
+            has_next: false,
+        }
+    })
+    await expect(connectors.saveCoinbaseKey(con, {
+        id,
+        secret,
+    })).rejects.toThrow('move money')
+    expect(getSecret('coinbase_key')).toBeNull()
+    transfer = false
+    await connectors.saveCoinbaseKey(con, JSON.stringify({
+        id,
+        privateKey: secret,
+    }))
+    await connectors.syncCoinbase(con)
+})
+
+test('Coinbase distinguishes inconsistent Ed25519, unsupported curves and damaged PEM', () => {
+    const input = {
+        id: 'example',
+        secret: Buffer.alloc(64).toString('base64'),
+    }
+    expect(() => connectors.parseCoinbaseKey(input)).toThrow('Ed25519')
+    expect(() => connectors.parseCoinbaseKey(JSON.stringify(input))).toThrow('Ed25519')
+    input.secret = generateKeyPairSync('ec', { namedCurve: 'P-384' }).privateKey.export({
+        type: 'sec1',
+        format: 'pem',
+    }).toString()
+    expect(() => connectors.parseCoinbaseKey(input)).toThrow('P-256')
+    input.secret = '-----BEGIN PRIVATE KEY-----broken-----END PRIVATE KEY-----'
+    expect(() => connectors.parseCoinbaseKey(input)).toThrow('Could not read')
+})
+
 test('Coinbase: refuses a key that can trade, signs requests, and reports coins without a price', async () => {
-    const file = JSON.stringify({
-        name: 'organizations/o/apiKeys/k',
-        privateKey: privateKey.export({
-            type: 'sec1',
-            format: 'pem',
-        }),
+    const id = 'organizations/o/apiKeys/k', secret = privateKey.export({
+        type: 'sec1',
+        format: 'pem',
     }), may = {
         can_view: true,
         can_trade: true,
@@ -208,33 +273,110 @@ test('Coinbase: refuses a key that can trade, signs requests, and reports coins 
     }
     net((u, _, headers) => {
         const [h, p, s] = headers.get('authorization')!.slice(7).split('.')
+        expect(JSON.parse(Buffer.from(h, 'base64url').toString()).kid).toBe(id)
         expect(verify('sha256', Buffer.from(`${h}.${p}`), {
             key: publicKey,
             dsaEncoding: 'ieee-p1363',
         }, Buffer.from(s, 'base64url'))).toBe(true)
         expect(JSON.parse(Buffer.from(p, 'base64url').toString()).uri).toBe(`GET api.coinbase.com${u.pathname}`)
         if (u.pathname.includes('key_permissions')) return may
+        if (u.pathname.endsWith('/portfolios')) return { portfolios: [] }
         return {
             has_next: false,
             cursor: '',
             accounts: [{
+                uuid: 'btc',
                 currency: 'BTC',
                 name: 'BTC Wallet',
                 available_balance: { value: '0.01' },
                 hold: { value: '0.01' },
             }, {
+                uuid: 'odd',
                 currency: 'ODD',
                 name: 'Odd',
                 available_balance: { value: '5' },
             },],
         }
     })
+    const file = JSON.stringify({
+        name: id,
+        privateKey: secret,
+    })
+    expect(connectors.parseCoinbaseKey(file.replace('"name"', '"id"'))).toEqual(JSON.parse(file))
+    expect(() => connectors.parseCoinbaseKey('{}')).toThrow('JSON')
+    await expect(connectors.saveCoinbaseKey(con, {
+        id,
+        secret: 'invalid',
+    })).rejects.toThrow('ECDSA')
     await expect(connectors.saveCoinbaseKey(con, file)).rejects.toThrow('trade')
     expect(getSecret('coinbase_key')).toBeNull()
     may.can_trade = false
-    await connectors.saveCoinbaseKey(con, file); await connectors.syncCoinbase(con)
+    await connectors.saveCoinbaseKey(con, {
+        id,
+        secret: secret.replace(/\n/g, '\\n'),
+    })
+    await connectors.syncCoinbase(con)
     expect(money.netWorth(con).by_group.crypto).toBe(2500)
     expect(money.netWorth(con).warnings.join()).toContain('ODD')
+})
+
+test('Coinbase includes staked ETH once and preserves holdings if the portfolio request fails', async () => {
+    db.setSetting(con, 'fx', { rates: { ETH: '0.0004' } })
+    let fail = false
+    net(u => {
+        if (u.pathname.endsWith('/key_permissions')) return {
+            can_view: true,
+            can_trade: false,
+            can_transfer: false,
+        }
+        if (u.pathname.endsWith('/accounts')) return { accounts: [
+            {
+                uuid: 'cash',
+                currency: 'CAD',
+                available_balance: { value: '0.25' },
+                retail_portfolio_id: 'default',
+            },
+            {
+                uuid: 'wallet',
+                currency: 'ETH',
+                available_balance: { value: '0.0001742465' },
+                retail_portfolio_id: 'default',
+            },
+        ], }
+        expect(u.pathname).toBe('/api/v3/brokerage/portfolios/default')
+        if (fail) return [403, {}]
+        return { breakdown: { spot_positions: [
+            {
+                account_uuid: 'wallet',
+                asset: 'ETH',
+                total_balance_crypto: 0.0001742465,
+            },
+            {
+                account_uuid: 'stake',
+                asset: 'ETH',
+                account_type: 'ACCOUNT_TYPE_STAKED',
+                total_balance_crypto: 1.5,
+            },
+            {
+                account_uuid: 'legacy',
+                asset: 'ETH2',
+                total_balance_crypto: 0.5,
+            },
+        ], }, }
+    })
+    await connectors.saveCoinbaseKey(con, {
+        id: 'example',
+        secret: privateKey.export({
+            type: 'sec1',
+            format: 'pem',
+        }).toString(),
+    })
+    await connectors.syncCoinbase(con)
+    expect(db.rows(con, "SELECT units FROM holdings WHERE name='Staked ETH' ORDER BY units")).toEqual([{ units: 0.5 }, { units: 1.5 }])
+    expect(money.netWorth(con).by_group.crypto).toBe(5000.69)
+    fail = true
+    await expect(connectors.syncCoinbase(con)).rejects.toThrow('403')
+    expect(money.netWorth(con).by_group.crypto).toBe(5000.69)
 })
 
 test('SnapTrade', async () => {

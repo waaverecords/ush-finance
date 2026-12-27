@@ -1,5 +1,5 @@
 /** Read-only links to the outside. Nothing here can move money or place a trade. */
-import { createPrivateKey, randomBytes, sign } from 'node:crypto'
+import { createPrivateKey, createPublicKey, randomBytes, sign } from 'node:crypto'
 import * as db from '../db'
 import type { Con, Row } from '../db'
 import { r2 } from '../finance/money'
@@ -354,37 +354,90 @@ interface CoinbaseKey {
     name: string;
     privateKey: string
 }
-/** Accepts the JSON file that Coinbase gives you when the key is created. */
-export function parseCoinbaseKey(text: string): CoinbaseKey {
-    try {
-        const d = JSON.parse(text)
-        if (typeof d.name !== 'string' || createPrivateKey(d.privateKey).asymmetricKeyType !== 'ec') throw new Error()
-        return {
-            name: d.name,
-            privateKey: d.privateKey,
+type CoinbaseInput = string | {
+    id: string;
+    secret: string
+}
+
+export function parseCoinbaseKey(input: CoinbaseInput): CoinbaseKey {
+    if (typeof input === 'string') {
+        try {
+            const data = JSON.parse(input)
+            const id = data.name ?? data.id ?? data.apiKeyId
+            const secret = data.privateKey ?? data.secret ?? data.apiKeySecret ?? data.keySecret
+            if (typeof id !== 'string' || !id.trim() || typeof secret !== 'string') throw new Error()
+            input = {
+                id: id.trim(),
+                secret,
+            }
+        } catch { throw new ConnectorError('Paste the full Coinbase JSON file with name or id and privateKey.') }
+    }
+    const { id: name, secret } = input
+    const raw = secret.trim().replace(/^"([\s\S]*)"$/, '$1').replace(/\\r\\n|\\n|\r\n?/g, '\n').trim()
+    const compact = raw.replace(/\s/g, '')
+    if (/^[A-Za-z0-9+/_-]{86}(==)?$/.test(compact)) {
+        // Coinbase exports an Ed25519 seed followed by its public key.
+        const bytes = Buffer.from(compact, 'base64')
+        const key = createPrivateKey({
+            format: 'jwk',
+            key: {
+                kty: 'OKP',
+                crv: 'Ed25519',
+                d: bytes.subarray(0, 32).toString('base64url'),
+                x: bytes.subarray(32).toString('base64url'),
+            },
+        })
+        if (createPublicKey(key).export({ format: 'jwk' }).x !== bytes.subarray(32).toString('base64url')) {
+            throw new ConnectorError('The Ed25519 secret is inconsistent. Copy the entire secret again.')
         }
-    } catch { throw new ConnectorError("That isn't a Coinbase key file. Create the key with the ECDSA signature type and paste the whole JSON file.") }
+        return {
+            name,
+            privateKey: key.export({
+                format: 'pem',
+                type: 'pkcs8',
+            }).toString(),
+        }
+    }
+    const pem = raw.match(/^-----BEGIN (EC PRIVATE KEY|PRIVATE KEY)-----([\s\S]+?)-----END \1-----$/)
+    if (!pem) throw new ConnectorError('Paste the full Ed25519 secret or ECDSA private key, or use Paste JSON.')
+    const body = pem[2].replace(/\s/g, '').replace(/.{64}(?=.)/g, '$&\n')
+    const privateKey = '-----BEGIN ' + pem[1] + '-----\n' + body + '\n-----END ' + pem[1] + '-----\n'
+    let parsed
+    try {
+        parsed = createPrivateKey(privateKey)
+    } catch { throw new ConnectorError('Could not read the Coinbase private key. Check for missing or extra characters in the key text.') }
+    if (parsed.asymmetricKeyType !== 'ed25519' && !(parsed.asymmetricKeyType === 'ec' && parsed.asymmetricKeyDetails?.namedCurve === 'prime256v1')) {
+        throw new ConnectorError('Use an Ed25519 or ECDSA P-256 key.')
+    }
+    return {
+        name,
+        privateKey,
+    }
 }
 
 async function coinbase(path: string, key: CoinbaseKey | null = JSON.parse(getSecret('coinbase_key') ?? 'null'), params: Row = {}): Promise<any> {
     if (!key) throw new ConnectorError('The Coinbase key is not set up yet.')
+    const signingKey = createPrivateKey(key.privateKey)
+    const ed = signingKey.asymmetricKeyType === 'ed25519'
     const t = Math.floor(Date.now() / 1000), b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
     const body = `${b64({
-        alg: 'ES256',
+        alg: ed ? 'EdDSA' : 'ES256',
         typ: 'JWT',
         kid: key.name,
         nonce: randomBytes(32).toString('hex'),
     })}.${b64({
         sub: key.name,
         iss: 'cdp',
+        ...(ed ? { aud: ['cdp_service'] } : {}),
         nbf: t,
         exp: t + 120,
         uri: `GET ${COINBASE_HOST}${path}`,
     })}`
-    const token = `${body}.${sign('sha256', Buffer.from(body), {
-        key: createPrivateKey(key.privateKey),
+    const signature = ed ? sign(null, Buffer.from(body), signingKey) : sign('sha256', Buffer.from(body), {
+        key: signingKey,
         dsaEncoding: 'ieee-p1363',
-    }).toString('base64url')}`
+    })
+    const token = `${body}.${signature.toString('base64url')}`
     const q = new URLSearchParams(params as Record<string, string>).toString()
     const r = await http(`https://${COINBASE_HOST}${path}${q ? '?' + q : ''}`, { headers: { Authorization: `Bearer ${token}` } })
     if (r.status === 401) throw new ConnectorError('Coinbase refused the key. It may have been deleted or limited to another internet address.')
@@ -392,8 +445,8 @@ async function coinbase(path: string, key: CoinbaseKey | null = JSON.parse(getSe
     return r.json()
 }
 
-export async function saveCoinbaseKey(con: Con, text: string) {
-    const key = parseCoinbaseKey(text), p = await coinbase('/api/v3/brokerage/key_permissions', key)
+export async function saveCoinbaseKey(con: Con, input: CoinbaseInput) {
+    const key = parseCoinbaseKey(input), p = await coinbase('/api/v3/brokerage/key_permissions', key)
     if (p.can_trade || p.can_transfer) throw new ConnectorError('This key can trade or move money, so it was not saved. Create a new one with only the View permission.')
     if (!p.can_view) throw new ConnectorError("This key can't view accounts. Create one with the View permission.")
     saveSecret('coinbase_key', JSON.stringify(key))
@@ -401,11 +454,12 @@ export async function saveCoinbaseKey(con: Con, text: string) {
 }
 
 export async function syncCoinbase(con: Con) {
-    const coins: {
+    const portfolios = new Set<string>()
+    const coins = new Map<string, {
         symbol: string;
         name: string;
         units: number
-    }[] = []
+    }>()
     let cursor = ''
     while (true) {
         const d = await coinbase('/api/v3/brokerage/accounts', undefined, {
@@ -414,7 +468,8 @@ export async function syncCoinbase(con: Con) {
         })
         for (const a of d.accounts) {
             const units = Number(a.available_balance?.value ?? 0) + Number(a.hold?.value ?? 0)
-            if (units > 0) coins.push({
+            if (a.retail_portfolio_id) portfolios.add(a.retail_portfolio_id)
+            coins.set(a.uuid, {
                 symbol: a.currency,
                 name: a.name ?? '',
                 units,
@@ -423,8 +478,33 @@ export async function syncCoinbase(con: Con) {
         cursor = d.cursor
         if (!d.has_next || !cursor) break
     }
+    // Staking wallets can appear only in the portfolio. A position total
+    // already includes the available and held units for that same wallet.
+    if (!portfolios.size) {
+        const list = await coinbase('/api/v3/brokerage/portfolios')
+        for (const p of list.portfolios) if (!p.deleted && p.uuid) portfolios.add(p.uuid)
+    }
+    for (const id of portfolios) {
+        const { breakdown } = await coinbase(`/api/v3/brokerage/portfolios/${encodeURIComponent(id)}`)
+        if (!Array.isArray(breakdown?.spot_positions)) throw new ConnectorError('Coinbase did not return portfolio holdings.')
+        for (const p of breakdown.spot_positions) {
+            const units = Number(p.total_balance_crypto)
+            if (!p.account_uuid || !p.asset || !(units > 0)) continue
+            const wallet = coins.get(p.account_uuid)
+            coins.set(p.account_uuid, {
+                symbol: p.asset,
+                name: /(^|_)stak(ed|ing)(_|$)/i.test(p.account_type) ? `Staked ${p.asset}` : wallet?.name ?? '',
+                units,
+            })
+        }
+    }
     const rates = db.settings(con).fx?.rates ?? {}, held: Holding[] = [], unpriced: string[] = []
-    for (const c of coins) {
+    for (const c of coins.values()) {
+        if (!(c.units > 0)) continue
+        if (c.symbol === 'ETH2') {
+            c.symbol = 'ETH'
+            c.name = 'Staked ETH'
+        }
         const rate = c.symbol === 'CAD' ? 1 : Number(rates[c.symbol] ?? 0)
         if (rate > 0) held.push({
             ...c,

@@ -292,7 +292,13 @@ export function createApi(ctx: Context) {
 
     async function saveKeys(b: Row) {
         realOnly()
-        if (b.kind === 'coinbase') { await connectors.saveCoinbaseKey(con, words(b.key, 'The key')); return sync() }
+        if (b.kind === 'coinbase') {
+            await connectors.saveCoinbaseKey(con, b.key !== undefined ? words(b.key, 'The key JSON') : {
+                id: words(b.id, 'The API key ID'),
+                secret: words(b.secret, 'The API key secret'),
+            })
+            return sync()
+        }
         if (b.kind === 'tavily' || b.kind === 'marketcheck') {
             saveSecret(b.kind + '_key', words(b.key, 'The key'))
             db.run(con, 'UPDATE assets SET last_try=NULL, last_message=NULL WHERE last_message IS NOT NULL') // retry failed lookups

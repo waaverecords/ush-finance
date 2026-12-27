@@ -1,4 +1,5 @@
-import { Form, Modal, type FieldSpec } from '../ui'
+import { useState } from 'react'
+import { Form, Modal, SegmentedControl, type FieldSpec } from '../ui'
 import { call } from '../ipc'
 
 export function KeyForm({ kind, close }: {
@@ -31,8 +32,8 @@ export function KeyForm({ kind, close }: {
         : [
               {
                   key: 'key',
-                  label: kind === 'coinbase' ? 'Paste the whole key file' : 'Key',
-                  kind: kind === 'coinbase' ? 'area' : 'password',
+                  label: 'Key',
+                  kind: 'password',
                   required: true,
               },
           ]
@@ -43,7 +44,7 @@ export function KeyForm({ kind, close }: {
             title={pair?.[0] ?? one ?? ''}
             note="Saved in your computer's password store, never in a file."
         >
-            {kind && (
+            {kind === 'coinbase' ? <CoinbaseForm close={close} /> : kind && (
                 <Form
                     key={kind}
                     fields={fields}
@@ -55,5 +56,48 @@ export function KeyForm({ kind, close }: {
                 />
             )}
         </Modal>
+    )
+}
+
+function CoinbaseForm({ close }: { close(): void }) {
+    const [mode, setMode] = useState('manual')
+    return (
+        <>
+            <SegmentedControl
+                aria-label="Coinbase key entry"
+                className="mb-4"
+                value={mode}
+                options={[['manual', 'Enter manually'], ['json', 'Paste JSON']]}
+                onValueChange={setMode}
+            />
+            <Form
+                key={mode}
+                close={close}
+                fields={mode === 'json' ? [{
+                    key: 'key',
+                    label: 'Coinbase key JSON',
+                    kind: 'secretArea',
+                    note: 'Paste the complete JSON file for a View-only Ed25519 or ECDSA key.',
+                    required: true,
+                },] : [
+                    {
+                        key: 'id',
+                        label: 'API key ID',
+                        required: true,
+                    },
+                    {
+                        key: 'secret',
+                        label: 'API key secret',
+                        kind: 'secretArea',
+                        note: 'Paste the Ed25519 secret or the full ECDSA key including the BEGIN and END lines.',
+                        required: true,
+                    },
+                ]}
+                save={(v) => call('saveKeys', {
+                    kind: 'coinbase',
+                    ...v,
+                })}
+            />
+        </>
     )
 }
