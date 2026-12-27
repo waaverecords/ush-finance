@@ -1,0 +1,30 @@
+appId: local.networth
+productName: Net Worth
+directories: { output: dist, buildResources: build }
+files:
+    - out/**
+    - build/icon.png
+    - package.json
+    - '!node_modules/better-sqlite3-multiple-ciphers/{deps,src}/**'
+    - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/linux*.node'
+    # The Vulkan and CPU engines run on any graphics card. The CUDA ones add 500 MB for a small gain.
+    - '!node_modules/@node-llama-cpp/*-cuda*/**'
+    - '!node_modules/@node-llama-cpp/win-arm64/**'
+asarUnpack:
+    - '**/*.node'
+    - node_modules/node-llama-cpp/**
+    - node_modules/@node-llama-cpp/**
+npmRebuild: false
+publish: null
+win:
+    target: [{ target: nsis, arch: [x64] }]
+    icon: build/icon.png
+nsis:
+    oneClick: true
+    perMachine: false
+    createDesktopShortcut: true
+    artifactName: Net-Worth-Setup.${ext}
+mac:
+    target: [dmg]
+    icon: build/icon.png
+    category: public.app-category.finance

@@ -1,0 +1,21 @@
+{
+    "plugins": [
+        "typescript",
+        "unicorn",
+        "oxc",
+        "react"
+    ],
+    "jsPlugins": [
+        "./oxlint-plugin.js"
+    ],
+    "rules": {
+        "finance-app/eol-last": "error",
+        "finance-app/jsx-props": "error",
+        "finance-app/object-properties": "error",
+        "finance-app/trailing-comma": "error"
+    },
+    "ignorePatterns": [
+        "dist",
+        "out"
+    ]
+}

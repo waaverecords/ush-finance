@@ -1,0 +1,68 @@
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { beforeEach, expect, test } from 'vitest'
+import { connect, one, rows, setSetting, settings } from '../src/main/db'
+import { useStore } from '../src/main/secrets'
+
+let file: string
+let key: string | null
+beforeEach(() => {
+    file = join(mkdtempSync(join(tmpdir(), 'nw-test-')), 'test.db')
+    key = null
+    useStore({
+        get: () => key,
+        set: (_, value) => { key = value },
+        drop: () => { key = null },
+    })
+})
+
+test('encrypted database and WAL protect saved values and reopen with the same key', () => {
+    const con = connect(file)._unsafeUnwrap()
+    setSetting(con, 'region', 'private-marker')
+    for (const path of [file, file + '-wal']) expect(readFileSync(path).includes('private-marker')).toBe(false)
+    con.close()
+    expect(readFileSync(file).includes('private-marker')).toBe(false)
+    const plain = new DatabaseSync(file, { readOnly: true })
+    expect(() => plain.prepare('SELECT * FROM settings').all()).toThrow()
+    plain.close()
+    const saved = key
+    key = null
+    expect(connect(file)._unsafeUnwrapErr()).toMatch(/missing/)
+    expect(key).toBeNull()
+    key = '0'.repeat(64)
+    expect(connect(file).isErr()).toBe(true)
+    key = saved
+    const reopened = connect(file)._unsafeUnwrap()
+    expect(settings(reopened).region).toBe('private-marker')
+    reopened.close()
+})
+
+test('partial legacy schema upgrades once and preserves existing columns and data', () => {
+    const old = new DatabaseSync(file)
+    old.exec("PRAGMA journal_mode=WAL; CREATE TABLE assets(id INTEGER PRIMARY KEY, lookup TEXT); INSERT INTO assets VALUES(1,'legacy-marker')")
+    old.close()
+    for (let i = 0; i < 2; i++) {
+        const con = connect(file)._unsafeUnwrap()
+        expect(one(con, 'SELECT lookup FROM assets')?.lookup).toBe('legacy-marker')
+        expect(rows(con, 'PRAGMA table_info(assets)').map(r => r.name)).toEqual(expect.arrayContaining(['lookup', 'last_try', 'last_message', 'pending']))
+        expect(one(con, 'PRAGMA integrity_check')?.integrity_check).toBe('ok')
+        expect(rows(con, 'SELECT name FROM migrations').length).toBeGreaterThanOrEqual(5)
+        con.close()
+        expect(readFileSync(file).includes('legacy-marker')).toBe(false)
+    }
+})
+
+test('failed key storage leaves a legacy file readable', () => {
+    const old = new DatabaseSync(file)
+    old.exec('CREATE TABLE assets(id INTEGER PRIMARY KEY)')
+    old.close()
+    useStore({
+        get: () => null,
+        set() {},
+        drop() {},
+    })
+    expect(connect(file)._unsafeUnwrapErr()).toMatch(/save the database key/)
+    expect(readFileSync(file).includes('SQLite format 3')).toBe(true)
+})
