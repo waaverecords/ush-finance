@@ -4,6 +4,7 @@ directories: { output: dist, buildResources: build }
 files:
     - out/**
     - build/icon.png
+    - build/icon.ico
     - package.json
     - '!node_modules/better-sqlite3-multiple-ciphers/{deps,src}/**'
     - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/linux*.node'
@@ -18,7 +19,7 @@ npmRebuild: false
 publish: null
 win:
     target: [{ target: nsis, arch: [x64] }]
-    icon: build/icon.png
+    icon: build/icon.ico
 nsis:
     uninstallDisplayName: ${productName}
     oneClick: true

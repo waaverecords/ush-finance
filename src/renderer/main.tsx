@@ -1,4 +1,5 @@
 import './themes/default.css'
+import appIcon from '../../build/icon.svg'
 import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
@@ -16,7 +17,6 @@ import {
     IconRefresh as RefreshCw,
     IconSettings as Cog,
     IconTarget as Target,
-    IconTrendingUp,
 } from '@tabler/icons-react'
 import { twMerge } from 'tailwind-merge'
 import { plural, since } from './format'
@@ -145,7 +145,13 @@ function App() {
                 <aside className="drag flex w-56 shrink-0 flex-col p-3 pr-0 max-lg:w-[4.75rem]">
                     <div className={twMerge('glass flex flex-1 flex-col rounded-2xl p-2.5', mac && 'pt-10')}>
                         <div className="flex h-11 items-center gap-2.5 px-2.5 max-lg:justify-center max-lg:px-0">
-                            <Mark />
+                            <img
+                                src={appIcon}
+                                alt=""
+                                width={30}
+                                height={30}
+                                draggable={false}
+                            />
                             <span className="font-semibold tracking-[-0.01em] max-lg:hidden">Ush Finance</span>
                             {s.demo && (
                                 <span className="max-lg:hidden">
@@ -205,12 +211,6 @@ function App() {
         </BaseTooltip.Provider>
     )
 }
-const Mark = () => (
-    <IconTrendingUp
-        size={26}
-        className="rounded-lg bg-button p-1 text-on-button"
-    />
-)
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

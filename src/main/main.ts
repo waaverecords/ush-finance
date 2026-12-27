@@ -9,7 +9,7 @@ import * as demo from './demo/seed'
 import * as money from './finance/money'
 
 const DEMO = process.argv.includes('--demo'), HIDDEN = process.argv.includes('--hidden')
-const PAGE = join(import.meta.dirname, '../renderer/index.html'), ICON = join(import.meta.dirname, '../../build/icon.png')
+const PAGE = join(import.meta.dirname, '../renderer/index.html'), ICON = join(import.meta.dirname, '../../build/icon.ico')
 let win: BrowserWindow | null = null, tray: Tray | null = null, quitting = false
 
 app.setAppUserModelId('local.ush-finance')
