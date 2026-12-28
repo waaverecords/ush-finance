@@ -1,10 +1,11 @@
 import './themes/default.css'
 import appIcon from '../../build/icon.svg'
-import { StrictMode, useEffect } from 'react'
+import { StrictMode, useEffect, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import {
     type Icon,
+    IconArrowLeft as ArrowLeft,
     IconArrowsExchange as ArrowLeftRight,
     IconArrowRight as ArrowRight,
     IconChartHistogram as ChartNoAxesCombined,
@@ -45,11 +46,67 @@ const PAGES: Record<Page, [string, Icon, () => React.ReactNode]> = {
 }
 const mac = window['ush-finance'].platform === 'darwin'
 
-const initial = location.hash.slice(1)
-if (Object.hasOwn(PAGES, initial)) useApp.setState({ page: initial as Page })
+function readPage() {
+    const hash = location.hash.slice(1)
+    useApp.setState({ page: Object.hasOwn(PAGES, hash) ? hash as Page : 'overview' })
+    document.querySelector('main')?.scrollTo(0, 0)
+}
+
+readPage()
+
+function subscribeHistory(update: () => void) {
+    window.navigation.addEventListener('currententrychange', update)
+    return () => window.navigation.removeEventListener('currententrychange', update)
+}
+
+function HistoryButtons() {
+    const back = useSyncExternalStore(subscribeHistory, () => window.navigation.canGoBack)
+    const forward = useSyncExternalStore(subscribeHistory, () => window.navigation.canGoForward)
+    useEffect(() => {
+        function shortcut(event: KeyboardEvent) {
+            if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return
+            if (event.key !== '[' && event.key !== ']') return
+            event.preventDefault()
+            if (event.key === '[') history.back()
+            else history.forward()
+        }
+        window.addEventListener('keydown', shortcut)
+        return () => window.removeEventListener('keydown', shortcut)
+    }, [])
+    return (
+        <div className="no-drag ml-auto flex max-lg:hidden">
+            {([
+                ['Go back', '[', ArrowLeft, back, () => history.back()],
+                ['Go forward', ']', ArrowRight, forward, () => history.forward()],
+            ] as const).map(([label, key, Icon, enabled, move]) => (
+                <Tooltip
+                    key={label}
+                    text={`${label} (Ctrl + ${key})`}
+                    trigger={
+                        <span className="flex">
+                            <Button
+                                variant="plain"
+                                className="size-7 rounded-lg"
+                                icon={<Icon />}
+                                aria-label={label}
+                                aria-keyshortcuts={`Control+${key}`}
+                                disabled={!enabled}
+                                onClick={move}
+                            />
+                        </span>
+                    }
+                />
+            ))}
+        </div>
+    )
+}
 
 function App() {
     const { s, page, now } = useApp()
+    useEffect(() => {
+        window.addEventListener('hashchange', readPage)
+        return () => window.removeEventListener('hashchange', readPage)
+    }, [])
     useEffect(() => {
         document.title = page === 'overview' ? 'Ush Finance' : `Ush Finance - ${PAGES[page][0]}`
     }, [page])
@@ -144,20 +201,16 @@ function App() {
             <div className="flex h-full">
                 <aside className="drag flex w-56 shrink-0 flex-col p-3 pr-0 max-lg:w-[4.75rem]">
                     <div className={twMerge('glass flex flex-1 flex-col rounded-2xl p-2.5', mac && 'pt-10')}>
-                        <div className="flex h-11 items-center gap-2.5 px-2.5 max-lg:justify-center max-lg:px-0">
+                        <div className="flex h-11 items-center gap-[6.5px] pl-[6.5px] max-lg:justify-center max-lg:pl-0">
                             <img
                                 src={appIcon}
                                 alt=""
-                                width={30}
-                                height={30}
+                                width={28}
+                                height={28}
                                 draggable={false}
                             />
-                            <span className="font-semibold tracking-[-0.01em] max-lg:hidden">Ush Finance</span>
-                            {s.demo && (
-                                <span className="max-lg:hidden">
-                                    <Badge color="warn">Demo</Badge>
-                                </span>
-                            )}
+                            <span className="font-semibold tracking-[-0.01em] whitespace-nowrap max-lg:hidden">Ush Finance</span>
+                            <HistoryButtons />
                         </div>
                         <nav
                             aria-label="Pages"
@@ -174,7 +227,10 @@ function App() {
                             'top-bar drag relative z-10 flex h-(--bar-height) shrink-0 items-center gap-2 pt-3 pl-6',
                             mac ? 'pr-6' : 'pr-40',
                         )}>
-                        <h1 className="flex-1 truncate text-xl font-semibold tracking-[-0.02em]">{title}</h1>
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <h1 className="truncate text-xl font-semibold tracking-[-0.02em]">{title}</h1>
+                            {s.demo && <Badge color="warn">Demo</Badge>}
+                        </div>
                         <span className={twMerge('text-xs max-md:hidden', old ? 'text-warn' : 'text-soft')}>
                             {s.syncing ? 'Refreshing…' : s.settings.last_sync ? `Updated ${since(s.settings.last_sync)}` : ''}
                         </span>

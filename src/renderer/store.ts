@@ -19,7 +19,6 @@ export const reload = () => call('state').map((s) => useApp.setState({
     now: Date.now(),
 }))
 export function go(page: Page) {
-    useApp.setState({ page })
-    location.hash = page
-    document.querySelector('main')?.scrollTo(0, 0)
+    if (page === useApp.getState().page) document.querySelector('main')?.scrollTo(0, 0)
+    else location.hash = page
 }
