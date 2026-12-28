@@ -30,7 +30,7 @@ import { Accounts } from './accounts/Accounts'
 import { Investments } from './investments/Investments'
 import { Activity } from './activity/Activity'
 import { Goals } from './goals/Goals'
-import { Things } from './things/Things'
+import { PhysicalAssets } from './physical-assets/PhysicalAssets'
 import { Connections } from './connections/Connections'
 import { Settings } from './settings/Settings'
 
@@ -40,7 +40,7 @@ const PAGES: Record<Page, [string, Icon, () => React.ReactNode]> = {
     investments: ['Investments', ChartNoAxesCombined, Investments],
     activity: ['Activity', ArrowLeftRight, Activity],
     goals: ['Goals', Target, Goals],
-    things: ['Things', Package, Things],
+    physical_assets: ['Physical assets', Package, PhysicalAssets],
     connections: ['Connections', Link2, Connections],
     settings: ['Settings', Cog, Settings],
 }
@@ -143,11 +143,11 @@ function App() {
                     actionProps: {
                         children: (
                             <>
-                                {waiting ? 'Review in Things' : 'View Things'}
+                                {waiting ? 'Review in Physical assets' : 'View Physical assets'}
                                 <ArrowRight size={15} />
                             </>
                         ),
-                        onClick: () => go('things'),
+                        onClick: () => go('physical_assets'),
                     },
                 })
             }
@@ -216,7 +216,7 @@ function App() {
                             aria-label="Pages"
                             className="mt-3 flex flex-1 flex-col gap-0.5"
                         >
-                            {(['overview', 'accounts', 'investments', 'activity', 'goals', 'things'] as Page[]).map(link)}
+                            {(['overview', 'accounts', 'investments', 'activity', 'goals', 'physical_assets'] as Page[]).map(link)}
                             <span className="flex-1" />
                             {(['connections', 'settings'] as Page[]).map(link)}
                         </nav>

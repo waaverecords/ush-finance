@@ -70,14 +70,14 @@ function seed(con: db.Con) {
             tx(on(12), 'Transit pass', -104.5, 'Transportation')
             tx(on(20), 'Online shopping', -uniform(80, 260), 'General merchandise', 'Visa')
         }
-        const value = (id: number, back: number, v: number, lo: number, hi: number) => db.run(con, "INSERT INTO valuations(asset_id,date,value,low,high,source) VALUES(:asset_id,:date,:value,:low,:high,'Made-up example')", {
-            asset_id: id,
+        const value = (id: number, back: number, v: number, lo: number, hi: number) => db.run(con, "INSERT INTO valuations(physical_asset_id,date,value,low,high,source) VALUES(:physical_asset_id,:date,:value,:low,:high,'Made-up example')", {
+            physical_asset_id: id,
             date: day(-back),
             value: v,
             low: lo,
             high: hi,
         })
-        value(money.addAsset(con, {
+        value(money.addPhysicalAsset(con, {
             name: '2021 Mazda3',
             category: 'car',
             value: 17500,
@@ -86,7 +86,7 @@ function seed(con: db.Con) {
             purchase_date: '2021-06-10',
             valued_on: day(-120),
         }), 120, 17500, 16200, 18900)
-        const tv = money.addAsset(con, {
+        const tv = money.addPhysicalAsset(con, {
             name: '65" OLED TV',
             category: 'electronics',
             value: 1100,
@@ -96,7 +96,7 @@ function seed(con: db.Con) {
             valued_on: day(-30),
         })
         value(tv, 30, 1100, 950, 1250)
-        db.run(con, 'UPDATE assets SET pending=:pending WHERE id=:id', {
+        db.run(con, 'UPDATE physical_assets SET pending=:pending WHERE id=:id', {
             pending: JSON.stringify({
                 value: 620,
                 low: 540,
@@ -106,7 +106,7 @@ function seed(con: db.Con) {
             }),
             id: tv,
         })
-        value(money.addAsset(con, {
+        value(money.addPhysicalAsset(con, {
             name: 'LEGO sets',
             category: 'lego',
             value: 640,

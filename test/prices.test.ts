@@ -122,7 +122,7 @@ beforeEach(() => {
     })
 })
 const add = (name: string, category: string, value: number, details: string | null = null, look?: object) => {
-    const id = money.addAsset(con, {
+    const id = money.addPhysicalAsset(con, {
         name,
         category,
         value,
@@ -130,13 +130,13 @@ const add = (name: string, category: string, value: number, details: string | nu
         valued_on: ago(1),
         yearly_change_pct: 0,
     })
-    db.run(con, 'UPDATE assets SET lookup=:lookup WHERE id=:id', {
+    db.run(con, 'UPDATE physical_assets SET lookup=:lookup WHERE id=:id', {
         lookup: look ? JSON.stringify(look) : null,
         id,
     })
     return id
 }
-const item = (id: number) => money.listAssets(con).find(a => a.id === id)!, raw = (id: number) => db.one(con, 'SELECT * FROM assets WHERE id=:id', { id })!
+const item = (id: number) => money.listPhysicalAssets(con).find(a => a.id === id)!, raw = (id: number) => db.one(con, 'SELECT * FROM physical_assets WHERE id=:id', { id })!
 const tv = (value = 1000) => add('LG C3 65 TV', 'electronics', value)
 
 test('a web price ignores wrong and new ones, and instructions on the page', async () => {
@@ -155,7 +155,7 @@ test('a web price ignores wrong and new ones, and instructions on the page', asy
 test('manual batches wait a rolling day after a lookup and skip pending reviews and homes', () => {
     const id = tv()
     add('House', 'home', 500000)
-    const setAge = (hours: number) => db.run(con, 'UPDATE assets SET last_try=:stamp WHERE id=:id', {
+    const setAge = (hours: number) => db.run(con, 'UPDATE physical_assets SET last_try=:stamp WHERE id=:id', {
         id,
         stamp: new Date(Date.now() - hours * 3600000).toISOString(),
     })
@@ -164,7 +164,7 @@ test('manual batches wait a rolling day after a lookup and skip pending reviews 
     setAge(24)
     expect(prices.due(con, true).map(a => a.id)).toEqual([id])
     expect(prices.due(con)).toEqual([])
-    db.run(con, "UPDATE assets SET pending='{}' WHERE id=:id", { id })
+    db.run(con, "UPDATE physical_assets SET pending='{}' WHERE id=:id", { id })
     expect(prices.due(con, true)).toEqual([])
 })
 test('a category can have its own discount on asking prices', async () => {
@@ -367,5 +367,5 @@ test('an old database is upgraded', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'ush-finance-test-')), 'o.db'), c = new DatabaseSync(file)
     c.exec("CREATE TABLE assets(id INTEGER PRIMARY KEY,name TEXT,category TEXT,details TEXT,purchase_price REAL,purchase_date TEXT,value REAL,valued_on TEXT,yearly_change_pct REAL,recheck_days INTEGER); INSERT INTO assets VALUES(1,'x','car',NULL,NULL,NULL,5,'2026-01-01',0,90)")
     c.close()
-    expect(money.listAssets(db.connect(file)._unsafeUnwrap())[0].pending).toBeNull()
+    expect(money.listPhysicalAssets(db.connect(file)._unsafeUnwrap())[0].pending).toBeNull()
 })

@@ -135,7 +135,7 @@ export function Settings() {
                     onCheckedChange={(auto_refresh) => void save({ auto_refresh })}
                 />
                 <SwitchRow
-                    label="Look up old prices of my things"
+                    label="Look up old prices of my physical assets"
                     checked={x.auto_prices}
                     onCheckedChange={(auto_prices) => void save({ auto_prices })}
                 />
@@ -152,7 +152,7 @@ export function Settings() {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <FieldGroup
                         label="Country"
-                        note="Prices of your things come from here."
+                        note="Prices of your physical assets come from here."
                     >
                         <Select
                             aria-label="Country"
@@ -197,18 +197,18 @@ export function Settings() {
                 </div>
             </Card>
             <Card>
-                <CardHeader title="Things you own" />
+                <CardHeader title="Physical assets" />
                 <SwitchRow
-                    label="Count my things in my net worth"
-                    checked={x.count_things}
-                    onCheckedChange={(count_things) => void save({ count_things })}
+                    label="Count my physical assets in my net worth"
+                    checked={x.count_physical_assets}
+                    onCheckedChange={(count_physical_assets) => void save({ count_physical_assets })}
                 />
                 <div className="mt-3 grid gap-4 sm:grid-cols-3">
                     {text('days_between_checks', 'Days between price checks', 'How often prices are looked up again.')}
                     {text(
                         'asking_discount_pct',
                         'Take off asking prices, %',
-                        'Things usually sell for less than the listed price.',
+                        'Items usually sell for less than the listed price.',
                     )}
                     {text('confirm_pct', 'Ask me when a price moves more than, %', 'Bigger changes wait for your OK.')}
                 </div>

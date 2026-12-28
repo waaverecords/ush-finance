@@ -145,7 +145,9 @@ export interface Found {
     id: Provider;
     ready: boolean;
     detail: string;
-    plan?: string
+    plan?: string;
+    /** Sizes already on this computer. Only set when a model can be downloaded here. */
+    downloaded?: string[]
 }
 
 async function findClaude(): Promise<Found> {
@@ -229,18 +231,21 @@ async function ollama(path: string, body?: Row, timeout = 10_000): Promise<any> 
 const ollamaModels = async (): Promise<string[]> => (await ollama('/api/tags')).models.map((m: Row) => m.name)
 const fileOf = (m: Local) => join(place.models, m.file)
 const usable = (model: Local, have: (m: Local) => boolean) => MODELS.slice(MODELS.indexOf(model)).filter(have) // the chosen one, then smaller ones
+const sizes = (have: (m: Local) => boolean) => MODELS.filter(have).map(m => m.size)
 
 async function findOllama(model: Local): Promise<Found> {
     try {
-        const have = await ollamaModels(), m = usable(model, x => have.includes(x.ollama))[0]
+        const have = await ollamaModels(), has = (x: Local) => have.includes(x.ollama), m = usable(model, has)[0], downloaded = sizes(has)
         return m ? {
             id: 'ollama',
             ready: true,
             detail: `Running, with ${m.ollama}`,
+            downloaded,
         } : {
             id: 'ollama',
             ready: false,
             detail: 'Running, but the model is not downloaded',
+            downloaded,
         }
     } catch { return {
         id: 'ollama',
@@ -250,15 +255,17 @@ async function findOllama(model: Local): Promise<Found> {
 }
 
 function findBuiltin(model: Local): Found {
-    const m = usable(model, x => existsSync(fileOf(x)))[0]
+    const has = (x: Local) => existsSync(fileOf(x)), m = usable(model, has)[0], downloaded = sizes(has)
     return m ? {
         id: 'builtin',
         ready: true,
         detail: `Downloaded (${m.size})`,
+        downloaded,
     } : {
         id: 'builtin',
         ready: false,
-        detail: `Needs a ${model.gb} GB download`,
+        detail: 'Not downloaded yet',
+        downloaded,
     }
 }
 
@@ -327,7 +334,7 @@ export async function status(con: Con, fresh = false) {
             size: model.size,
             download_gb: model.gb,
             ollama_gb: model.ollamaGb,
-            chosen_by_you: !!db.settings(con).model,
+            recommended: bestFor((await gpu()).memory_gb).size,
         },
         models: MODELS.map(m => ({
             size: m.size,

@@ -433,7 +433,7 @@ test('new items queue behind an active check and a single refresh bypasses the c
     run.mockImplementation(async (c, items) => {
         batches.push(items.map(a => a.id))
         await gate.promise
-        for (const a of items) db.run(c, 'UPDATE assets SET last_try=:now WHERE id=:id', {
+        for (const a of items) db.run(c, 'UPDATE physical_assets SET last_try=:now WHERE id=:id', {
             now: db.now(),
             id: a.id,
         })
@@ -444,7 +444,7 @@ test('new items queue behind an active check and a single refresh bypasses the c
         }
     })
     try {
-        const add = async (name: string) => (await h.saveAsset({
+        const add = async (name: string) => (await h.savePhysicalAsset({
             name,
             category: 'electronics',
             value: 100,
@@ -481,12 +481,12 @@ test('settings and edits from the window are checked', async () => {
         distance_now: 'miles',
         hide_amounts: true,
     }, })
-    const { id } = (await h.saveAsset({
+    const { id } = (await h.savePhysicalAsset({
         name: 'c',
         category: 'car',
         value: 5,
     }))._unsafeUnwrap()
-    const days = async () => (await h.state())._unsafeUnwrap().assets.find(a => a.id === id)!.recheck_days
+    const days = async () => (await h.state())._unsafeUnwrap().physical_assets.find(a => a.id === id)!.recheck_days
     run.mockRestore()
     expect(await days()).toBe(30)
     await h.saveSettings({ days_between_checks: 45 })

@@ -41,7 +41,7 @@ export function Overview() {
             ),
         [s, range, timestamp],
     )
-    if (!s.accounts.length && !s.assets.length)
+    if (!s.accounts.length && !s.physical_assets.length)
         return (
             <Card>
                 <EmptyState

@@ -30,17 +30,17 @@ test('one place connected twice is flagged', () => {
     })
     expect(money.netWorth(con).warnings.join()).toContain('counted twice')
 })
-test('things lose value until they are checked', () => {
-    const id = money.addAsset(con, {
+test('physical assets lose value until they are checked', () => {
+    const id = money.addPhysicalAsset(con, {
         name: 'Car',
         category: 'car',
         value: 10000,
         valued_on: ago(365),
     })
-    let a = money.listAssets(con)[0]
+    let a = money.listPhysicalAssets(con)[0]
     expect(a.current_value).toBeGreaterThan(8490); expect(a.current_value).toBeLessThan(8510); expect(a.check_due).toBe(true)
     money.recordValuation(con, id, 9000, 'two listings', 8500, 9500)
-    a = money.listAssets(con)[0]
+    a = money.listPhysicalAssets(con)[0]
     expect([a.current_value, a.check_due]).toEqual([9000, false])
     expect(() => money.recordValuation(con, id, 9000, 'x', 9500)).toThrow()
 })
@@ -87,7 +87,7 @@ test('moves between own accounts cancel out', () => {
     })
 })
 test('changing the currency moves everything, and back', () => {
-    money.addAsset(con, {
+    money.addPhysicalAsset(con, {
         name: 'TV',
         category: 'electronics',
         value: 1000,
@@ -144,13 +144,13 @@ test('OFX, and an older file does not roll the balance back', () => {
 test('changes saved by another program are noticed once, and our own are not', () => {
     const other = db.connect(db.one(con, 'PRAGMA database_list')!.file)._unsafeUnwrap(), changed = db.outsideChanges(con)
     expect(changed()).toBe(false)
-    money.addAsset(con, {
+    money.addPhysicalAsset(con, {
         name: 'TV',
         category: 'furniture',
         value: 200,
     })
     expect(changed()).toBe(false)
-    money.addAsset(other, {
+    money.addPhysicalAsset(other, {
         name: 'Couch',
         category: 'furniture',
         value: 300,

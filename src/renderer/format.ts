@@ -1,7 +1,7 @@
 import type { State } from '../main/api'
 import { useApp } from './store'
 export type Account = State['accounts'][number]
-export type Asset = State['assets'][number]
+export type PhysicalAsset = State['physical_assets'][number]
 export type Goal = State['goals'][number]
 export type Transaction = {
     id: number
@@ -19,11 +19,11 @@ export const GROUP: Record<string, string> = {
     investments: 'Investments',
     retirement: 'Retirement',
     crypto: 'Crypto',
-    things: 'Things',
+    physical_assets: 'Physical assets',
     debt: 'Debts',
 }
-export const GROUPS = ['cash', 'investments', 'retirement', 'crypto', 'things'] as const
-export const color = (group: string) => `var(--${group})`
+export const GROUPS = ['cash', 'investments', 'retirement', 'crypto', 'physical_assets'] as const
+export const color = (group: string) => `var(--${group.replace('_', '-')})`
 
 const currencyCode = () => useApp.getState().s?.settings.currency ?? 'CAD'
 export const isHidden = () => useApp.getState().s?.settings.hide_amounts ?? false

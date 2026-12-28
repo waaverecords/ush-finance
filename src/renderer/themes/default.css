@@ -21,7 +21,7 @@
     --investments: light-dark(#f47230, #e76624);
     --retirement: light-dark(#00b894, #00a888);
     --crypto: light-dark(#f2a600, #d28e05);
-    --things: light-dark(#ee7fac, #e24d8b);
+    --physical-assets: light-dark(#ee7fac, #e24d8b);
     --debt: light-dark(#7d8999, #7b889a);
 }
 
@@ -33,7 +33,7 @@
     --color-investments: var(--investments);
     --color-retirement: var(--retirement);
     --color-crypto: var(--crypto);
-    --color-things: var(--things);
+    --color-physical-assets: var(--physical-assets);
     --color-debt: var(--debt);
     --font-sans: 'Geist Variable', 'Segoe UI Variable', system-ui, sans-serif;
     --color-ink: var(--ink);

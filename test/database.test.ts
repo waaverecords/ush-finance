@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, expect, test } from 'vitest'
-import { connect, databasePath, defaultData, one, paths, rows, setSetting, settings } from '../src/main/db'
+import { connect, databasePath, defaultData, one, paths, rows, run, setSetting, settings } from '../src/main/db'
 import { useStore } from '../src/main/secrets'
 
 let file: string
@@ -76,12 +76,47 @@ test('partial legacy schema upgrades once and preserves existing columns and dat
     old.close()
     for (let i = 0; i < 2; i++) {
         const con = connect(file)._unsafeUnwrap()
-        expect(one(con, 'SELECT lookup FROM assets')?.lookup).toBe('legacy-marker')
-        expect(rows(con, 'PRAGMA table_info(assets)').map(r => r.name)).toEqual(expect.arrayContaining(['lookup', 'last_try', 'last_message', 'pending']))
+        expect(one(con, 'SELECT lookup FROM physical_assets')?.lookup).toBe('legacy-marker')
+        expect(rows(con, 'PRAGMA table_info(physical_assets)').map(r => r.name)).toEqual(expect.arrayContaining(['lookup', 'last_try', 'last_message', 'pending']))
         expect(one(con, 'PRAGMA integrity_check')?.integrity_check).toBe('ok')
         expect(rows(con, 'SELECT name FROM migrations').length).toBeGreaterThanOrEqual(5)
         con.close()
         expect(readFileSync(file).includes('legacy-marker')).toBe(false)
+    }
+})
+
+test('a database from before the rename keeps its physical assets, prices, history and setting', () => {
+    const old = new DatabaseSync(file), folder = join(__dirname, '../src/main/migrations')
+    for (const name of readdirSync(folder).sort().filter(n => n < '007')) {
+        old.exec(readFileSync(join(folder, name), 'utf8'))
+        if (name !== '000_migrations.sql') old.prepare('INSERT INTO migrations VALUES(?)').run(name)
+    }
+    old.exec(`INSERT INTO assets(id,name,category,value,valued_on,yearly_change_pct,recheck_days) VALUES(4,'Car','car',9000,'2026-01-01',-15,30);
+        INSERT INTO valuations(asset_id,date,value,source) VALUES(4,'2026-01-01',9000,'x');
+        INSERT INTO settings VALUES('count_things','false');
+        INSERT INTO snapshots VALUES('2026-01-01','{"net_worth":150.25,"cash":100,"things":50.25}'),('2026-01-02','{"net_worth":7}')`)
+    old.close()
+    for (let i = 0; i < 2; i++) {
+        const con = connect(file)._unsafeUnwrap()
+        expect(settings(con).count_physical_assets).toBe(false)
+        expect(settings(con)).not.toHaveProperty('count_things')
+        expect(one(con, 'SELECT p.name, v.value FROM physical_assets p JOIN valuations v ON v.physical_asset_id=p.id')).toEqual({
+            name: 'Car',
+            value: 9000,
+        })
+        expect(rows(con, 'SELECT data FROM snapshots ORDER BY date').map(r => JSON.parse(r.data))).toEqual([
+            {
+                net_worth: 150.25,
+                cash: 100,
+                physical_assets: 50.25,
+            },
+            { net_worth: 7 },
+        ])
+        if (i) {
+            run(con, 'DELETE FROM physical_assets')
+            expect(rows(con, 'SELECT * FROM valuations')).toEqual([])
+        }
+        con.close()
     }
 })
 

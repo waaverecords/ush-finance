@@ -13,11 +13,11 @@ import {
     IconDeviceTv as Tv,
 } from '@tabler/icons-react'
 import { twMerge } from 'tailwind-merge'
-import { cap, day, money, percent, plural, signed, type Asset } from '../format'
+import { cap, day, money, percent, plural, signed, type PhysicalAsset } from '../format'
 import { AsyncButton, Button, Card, EmptyState, CardHeader, Badge } from '../ui'
 import { useStateData } from '../store'
 import { call } from '../ipc'
-import { AssetForm } from './AssetForm'
+import { PhysicalAssetForm } from './PhysicalAssetForm'
 
 const KIND: Record<string, Icon> = {
     car: Car,
@@ -28,20 +28,20 @@ const KIND: Record<string, Icon> = {
     'jewelry or watch': Gem,
     home: House,
 }
-const colors = ['bg-cash', 'bg-investments', 'bg-retirement', 'bg-crypto', 'bg-things', 'bg-violet-500', 'bg-cyan-500', 'bg-debt']
-const difference = (a: Asset) => a.purchase_price == null ? 0 : a.current_value - a.purchase_price
+const colors = ['bg-cash', 'bg-investments', 'bg-retirement', 'bg-crypto', 'bg-physical-assets', 'bg-violet-500', 'bg-cyan-500', 'bg-debt']
+const difference = (a: PhysicalAsset) => a.purchase_price == null ? 0 : a.current_value - a.purchase_price
 
-export function Things() {
+export function PhysicalAssets() {
     const s = useStateData(),
-        [edit, setEdit] = useState<Partial<Asset> | null>(null),
+        [edit, setEdit] = useState<Partial<PhysicalAsset> | null>(null),
         [selected, setSelected] = useState<string | null>(null),
         [count, setCount] = useState(false),
         [excludeLarge, setExcludeLarge] = useState(false),
-        waiting = s.assets.filter((a) => a.pending),
-        total = s.assets.reduce((t, a) => t + a.current_value, 0)
-    const large = (a: Asset) => a.category === 'home' || a.category === 'car'
-    const canExclude = s.assets.some(large) && s.assets.some(a => !large(a))
-    const included = canExclude && excludeLarge ? s.assets.filter(a => !large(a)) : s.assets
+        waiting = s.physical_assets.filter((a) => a.pending),
+        total = s.physical_assets.reduce((t, a) => t + a.current_value, 0)
+    const large = (a: PhysicalAsset) => a.category === 'home' || a.category === 'car'
+    const canExclude = s.physical_assets.some(large) && s.physical_assets.some(a => !large(a))
+    const included = canExclude && excludeLarge ? s.physical_assets.filter(a => !large(a)) : s.physical_assets
     const groups = s.categories.map((category, i) => {
         const items = included.filter(a => a.category === category)
         const value = items.reduce((sum, a) => sum + a.current_value, 0)
@@ -60,7 +60,7 @@ export function Things() {
     const paid = priced.reduce((sum, a) => sum + a.purchase_price, 0)
     const delta = priced.reduce((sum, a) => sum + difference(a), 0)
     const maxChange = priced.reduce((max, a) => Math.max(max, Math.abs(difference(a))), 0)
-    const answer = (a: Asset, use: boolean) => () => call('answerPending', {
+    const answer = (a: PhysicalAsset, use: boolean) => () => call('answerPending', {
         id: a.id,
         use,
     })
@@ -101,15 +101,15 @@ export function Things() {
             )}
             <Card>
                 <CardHeader
-                    title="Things you own"
+                    title="Physical assets"
                     note={
-                        s.assets.length
-                            ? `${money(total)} in ${plural(s.assets.length, 'item')}${s.settings.count_things ? '' : ', not counted in your net worth'}`
+                        s.physical_assets.length
+                            ? `${money(total)} in ${plural(s.physical_assets.length, 'item')}${s.settings.count_physical_assets ? '' : ', not counted in your net worth'}`
                             : undefined
                     }
                     trailing={
                         <>
-                            {s.assets.length > 0 && (
+                            {s.physical_assets.length > 0 && (
                                 <AsyncButton
                                     icon={<RefreshCw />}
                                     busy={s.checking}
@@ -125,12 +125,12 @@ export function Things() {
                                 icon={<Plus />}
                                 onClick={() => setEdit({})}
                             >
-                                Add a thing
+                                Add a physical asset
                             </Button>
                         </>
                     }
                 />
-                {s.assets.length > 0 && (
+                {s.physical_assets.length > 0 && (
                     <div className="mb-2 space-y-3 border-y border-line py-4 text-xs">
                         <div className="flex flex-wrap items-center gap-3">
                             <h3 className="mr-auto text-[13px] font-medium">By category</h3>
@@ -211,7 +211,7 @@ export function Things() {
                         {priced.length < visible.length && <p className="text-soft">Only items with a price paid are included in purchase cost and change.</p>}
                     </div>
                 )}
-                {s.assets.length ? (
+                {s.physical_assets.length ? (
                     visible.map((a) => {
                         const I = KIND[a.category] ?? Package,
                             last = a.checks[0],
@@ -298,7 +298,7 @@ export function Things() {
                     </EmptyState>
                 )}
             </Card>
-            <AssetForm
+            <PhysicalAssetForm
                 a={edit}
                 close={() => setEdit(null)}
             />

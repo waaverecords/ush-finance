@@ -1,5 +1,5 @@
 /**
- * Finds what things sell for, and keeps the values up to date.
+ * Finds what physical assets sell for, and keeps the values up to date.
  *
  * Cards   -> TCGdex (free, no key): TCGplayer and Cardmarket prices for the exact card.
  * Cars    -> MarketCheck (free key): used cars for sale at dealers.
@@ -46,7 +46,7 @@ const EN = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,3}(?:\.\d{3})+(?:,\d
 const PRICE = new RegExp(String.raw`(?:\b(?<cur>CAD|USD|AUD|NZD|CA|US|AU|NZ|C|A)\s?)?(?<sym>[$€£])\s?(?<en>${EN})(?!\d)(?<after>\s?(?:CAD|USD|AUD|NZD)\b)?`
     + String.raw`|\b(?<code>CHF|EUR|GBP)\s?(?<en2>${EN})(?!\d)`
     + String.raw`|(?<![\d.,])(?<fr>\d{1,3}(?:[ .]\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s?(?<sym2>[$€£]|CHF\b|EUR\b)(?<after2>\s?(?:CAD|CA|USD|US)\b)?`, 'gi')
-/** Bulky or everyday things sell locally, so only prices in the country's own money count for them. */
+/** Bulky or everyday physical assets sell locally, so only prices in the country's own money count for them. */
 const LOCAL_ONLY = new Set(['car', 'furniture', 'electronics', 'other'])
 const LOOKS_NEW = /\b(new|sealed|neuf|neuve|neu|nuevo|nuovo|nieuw)\b/i
 const LIKE_NEW = /like new|comme neuf|comme neuve|wie neu|come nuovo|como nuevo|not new|almost new/gi
@@ -220,15 +220,15 @@ interface Page {
     url: string;
     text: string
 }
-export async function searchPages(asset: Row, s: Row): Promise<Page[]> {
+export async function searchPages(physicalAsset: Row, s: Row): Promise<Page[]> {
     const key = getSecret('tavily_key')
     if (!key) throw new NoPrice('Add a Tavily key on the Connections page to look this up.')
-    let what = `${asset.name} ${asset.details ?? ''}`.trim().slice(0, 200)
-    if (asset.category === 'car') {
-        const l = JSON.parse(asset.lookup ?? '{}')
+    let what = `${physicalAsset.name} ${physicalAsset.details ?? ''}`.trim().slice(0, 200)
+    if (physicalAsset.category === 'car') {
+        const l = JSON.parse(physicalAsset.lookup ?? '{}')
         what = [what, l.year, l.make, l.model, l.km, l.km && distance(s)].filter(Boolean).join(' ')
     }
-    const { name, words } = places.COUNTRIES[s.country], near = s.region && LOCAL_ONLY.has(asset.category) ? s.region : name
+    const { name, words } = places.COUNTRIES[s.country], near = s.region && LOCAL_ONLY.has(physicalAsset.category) ? s.region : name
     const pages = new Map<string, Page>()
     for (const query of [`${what} ${words} ${name}`, words === 'used price' ? `${what} for sale used ${near}` : `${what} ${words} ${near}`]) {
         const r = await call('https://api.tavily.com/search', {
@@ -242,7 +242,7 @@ export async function searchPages(asset: Row, s: Row): Promise<Page[]> {
                 max_results: 8,
                 include_raw_content: 'text',
                 country: name.toLowerCase(),
-                include_domains: places.sites(s.country, asset.category),
+                include_domains: places.sites(s.country, physicalAsset.category),
                 include_domains_mode: 'prefer',
             }),
         })
@@ -366,15 +366,15 @@ function summarize(con: Con, found: Listing[], off: number): Price {
     }
 }
 
-function describe(asset: Row, s: Row): string {
-    const l = JSON.parse(asset.lookup ?? '{}'), car = asset.category === 'car'
-    return [`${asset.name}. ${asset.details ?? ''} Category: ${asset.category}.`, car && l.make && `${[l.year, l.make, l.model].filter(Boolean).join(' ')}.`, car && l.km && `About ${l.km} ${distance(s)}.`].filter(Boolean).join(' ')
+function describe(physicalAsset: Row, s: Row): string {
+    const l = JSON.parse(physicalAsset.lookup ?? '{}'), car = physicalAsset.category === 'car'
+    return [`${physicalAsset.name}. ${physicalAsset.details ?? ''} Category: ${physicalAsset.category}.`, car && l.make && `${[l.year, l.make, l.model].filter(Boolean).join(' ')}.`, car && l.km && `About ${l.km} ${distance(s)}.`].filter(Boolean).join(' ')
 }
 
-async function priceFromWeb(con: Con, asset: Row, off: number, reader: ai.Reader, pages: Page[]): Promise<Price> {
+async function priceFromWeb(con: Con, physicalAsset: Row, off: number, reader: ai.Reader, pages: Page[]): Promise<Price> {
     const s = db.settings(con)
-    let found = await classify(reader, describe(asset, s), pages)
-    if (LOCAL_ONLY.has(asset.category)) found = found.filter(f => f.currency === places.COUNTRIES[s.country].currency)
+    let found = await classify(reader, describe(physicalAsset, s), pages)
+    if (LOCAL_ONLY.has(physicalAsset.category)) found = found.filter(f => f.currency === places.COUNTRIES[s.country].currency)
     return summarize(con, found, off)
 }
 
@@ -432,15 +432,15 @@ const ESTIMATE: Row = {
 }
 const isLink = (u: unknown) => { try { return new URL(String(u)).protocol === 'https:' } catch { return false } }
 
-async function priceFromSearch(con: Con, asset: Row, off: number, harness: ai.Harness): Promise<{
+async function priceFromSearch(con: Con, physicalAsset: Row, off: number, harness: ai.Harness): Promise<{
     price: Price;
     unsure: boolean
 }> {
     const s = db.settings(con)
     const rates = places.CURRENCIES.filter(c => c !== s.currency).flatMap(c => { const v = money.convert(1, c, s.currency, s.fx); return v ? [`1 ${c} = ${v.toFixed(4)} ${s.currency}`] : [] })
     const about = [
-        `Item: ${describe(asset, s)}`, `Owner's country: ${places.COUNTRIES[s.country].name}`, s.region && `Owner's region: ${s.region}`, `Owner's currency: ${s.currency}`, rates.length > 0 && `Exchange rates: ${rates.join(', ')}`,
-        `Distances are in: ${distance(s)}`, `Take off asking prices: ${off}%`, `Today: ${db.today()}`, `Sites worth trying: ${places.sites(s.country, asset.category).join(', ')}`,
+        `Item: ${describe(physicalAsset, s)}`, `Owner's country: ${places.COUNTRIES[s.country].name}`, s.region && `Owner's region: ${s.region}`, `Owner's currency: ${s.currency}`, rates.length > 0 && `Exchange rates: ${rates.join(', ')}`,
+        `Distances are in: ${distance(s)}`, `Take off asking prices: ${off}%`, `Today: ${db.today()}`, `Sites worth trying: ${places.sites(s.country, physicalAsset.category).join(', ')}`,
     ]
     const a = await harness.search(SEARCH_INSTRUCTIONS, about.filter(Boolean).join('\n'), ESTIMATE)
     const links = [...new Set((Array.isArray(a.sources) ? a.sources : []).filter(isLink) as string[])]
@@ -474,42 +474,42 @@ async function priceFromSearch(con: Con, asset: Row, off: number, harness: ai.Ha
 
 // ---------- putting it together ----------
 
-export function way(asset: Row, country = 'CA'): 'card' | 'car' | 'web' {
-    const l = JSON.parse(asset.lookup ?? '{}')
-    if (asset.category === 'trading cards' && l.card_id && !GRADED.test(`${asset.name} ${asset.details ?? ''}`)) return 'card'
-    if (asset.category === 'car' && l.year && l.make && l.model && l.km != null && l.km !== '' && ['CA', 'US'].includes(country) && getSecret('marketcheck_key')) return 'car'
+export function way(physicalAsset: Row, country = 'CA'): 'card' | 'car' | 'web' {
+    const l = JSON.parse(physicalAsset.lookup ?? '{}')
+    if (physicalAsset.category === 'trading cards' && l.card_id && !GRADED.test(`${physicalAsset.name} ${physicalAsset.details ?? ''}`)) return 'card'
+    if (physicalAsset.category === 'car' && l.year && l.make && l.model && l.km != null && l.km !== '' && ['CA', 'US'].includes(country) && getSecret('marketcheck_key')) return 'car'
     return 'web'
 }
 
 /** Saves the value, or parks it for the user when it is far from the old one. */
-function keep(con: Con, asset: Row, p: Price, shaky: boolean): 'saved' | 'waiting' {
+function keep(con: Con, physicalAsset: Row, p: Price, shaky: boolean): 'saved' | 'waiting' {
     const r = {
         ...p,
         value: money.r2(p.value),
         low: p.low == null ? null : money.r2(p.low),
         high: p.high == null ? null : money.r2(p.high),
     }
-    const old = money.assetValue(asset), limit = 1 + db.settings(con).confirm_pct / 100
+    const old = money.physicalAssetValue(physicalAsset), limit = 1 + db.settings(con).confirm_pct / 100
     if (shaky || (old > 0 && (r.value / old > limit || r.value / old < 1 / limit))) {
-        db.run(con, 'UPDATE assets SET pending=:pending WHERE id=:id', {
+        db.run(con, 'UPDATE physical_assets SET pending=:pending WHERE id=:id', {
             pending: JSON.stringify(r),
-            id: asset.id,
+            id: physicalAsset.id,
         })
         return 'waiting'
     }
-    accept(con, asset.id, r)
+    accept(con, physicalAsset.id, r)
     return 'saved'
 }
 
 export function accept(con: Con, id: number, r: Price) {
     money.recordValuation(con, id, r.value, r.source, r.low == null ? null : Math.min(r.low, r.value), r.high == null ? null : Math.max(r.high, r.value))
-    db.run(con, 'UPDATE assets SET pending=NULL, last_message=NULL WHERE id=:id', { id })
+    db.run(con, 'UPDATE physical_assets SET pending=NULL, last_message=NULL WHERE id=:id', { id })
 }
 
 /** Manual batches ignore the normal schedule, but still avoid repeat lookups within a day. */
 export function due(con: Con, manual = false): Row[] {
     const cutoff = Date.now() - 86400000
-    return money.listAssets(con).filter(a => {
+    return money.listPhysicalAssets(con).filter(a => {
         if (a.pending || a.category === 'home') return false
         if (a.last_try) {
             // Older versions stored a local calendar date without the time.
@@ -518,11 +518,11 @@ export function due(con: Con, manual = false): Row[] {
             if (!manual && money.daysBetween(db.isoDay(new Date(last)), db.today()) < RETRY_DAYS) return false
         }
         return manual || a.check_due
-    }).map(a => db.one(con, 'SELECT * FROM assets WHERE id=:id', { id: a.id })!)
+    }).map(a => db.one(con, 'SELECT * FROM physical_assets WHERE id=:id', { id: a.id })!)
 }
 
 /** Check a batch. The AI is started once, only if needed, and closed at the end. If one fails, the next one takes over. */
-export async function run(con: Con, assets: Row[]) {
+export async function run(con: Con, physicalAssets: Row[]) {
     const out = {
         saved: 0,
         waiting: 0,
@@ -566,7 +566,7 @@ export async function run(con: Con, assets: Row[]) {
         throw last && last.message !== first.message ? new NoPrice(`${first.message} ${last.message}`) : first
     }
     try {
-        for (const a of assets) {
+        for (const a of physicalAssets) {
             const s = db.settings(con), off = money.settingFor(s, a.category, 'asking_discount_pct'), look = JSON.parse(a.lookup ?? '{}'), how = way(a, s.country)
             let result: 'saved' | 'waiting' | 'failed' = 'failed', message: string | null = null
             try {
@@ -580,7 +580,7 @@ export async function run(con: Con, assets: Row[]) {
                 message = e instanceof NoPrice || e instanceof ai.ModelProblem ? e.message : `The price service sent something unexpected (${(e as Error).name}).`
             }
             out[result]++
-            db.run(con, 'UPDATE assets SET last_try=:last_try, last_message=:last_message WHERE id=:id', {
+            db.run(con, 'UPDATE physical_assets SET last_try=:last_try, last_message=:last_message WHERE id=:id', {
                 last_try: new Date().toISOString(),
                 last_message: message,
                 id: a.id,

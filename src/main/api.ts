@@ -50,7 +50,7 @@ const CHOICES: Record<string, string[]> = {
     model: ['', ...ai.MODELS.map(m => m.size)],
 }
 const WHOLE = ['birth_year', 'retirement_age', 'days_between_checks']
-const SWITCHES = ['count_things', 'auto_prices', 'hide_amounts', 'auto_refresh']
+const SWITCHES = ['count_physical_assets', 'auto_prices', 'hide_amounts', 'auto_refresh']
 
 const empty = (v: unknown) => v === undefined || v === null || v === ''
 /** A number typed by the user, or null when left empty. */
@@ -95,7 +95,7 @@ export function createApi(ctx: Context) {
                 ...h,
                 my_value: money.convert(h.units * h.price, h.currency || s.currency, s.currency, fx),
             })),
-            assets: money.listAssets(con),
+            physical_assets: money.listPhysicalAssets(con),
             goals: money.listGoals(con),
             retirement,
             cash_flow: money.cashFlow(con),
@@ -130,7 +130,7 @@ export function createApi(ctx: Context) {
     async function checkPrices(manual = false) {
         if (checking) return
         const todo = queued.size
-            ? Array.from(queued, id => db.one(con, 'SELECT * FROM assets WHERE id=:id', { id }))
+            ? Array.from(queued, id => db.one(con, 'SELECT * FROM physical_assets WHERE id=:id', { id }))
                 .filter((a): a is Row => a != null && !a.pending && a.category !== 'home')
             : prices.due(con, manual)
         queued.clear()
@@ -205,11 +205,11 @@ export function createApi(ctx: Context) {
         return Object.keys(keep).length ? JSON.stringify(keep) : null
     }
 
-    function saveAsset(b: Row) {
+    function savePhysicalAsset(b: Row) {
         const name = words(b.name, 'The name'), details = b.details || null, paid = number(b.purchase_price, 'Price paid'), rate = number(b.yearly_change_pct, 'Change per year'), lookup = lookupOf(b)
         if (b.purchase_date) money.checkDay(b.purchase_date)
         if (!b.id) {
-            const id = money.addAsset(con, {
+            const id = money.addPhysicalAsset(con, {
                 name,
                 category: b.category,
                 value: needed(b.value, 'What it is worth'),
@@ -218,18 +218,18 @@ export function createApi(ctx: Context) {
                 purchase_date: b.purchase_date || null,
                 yearly_change_pct: rate,
             })
-            db.run(con, 'UPDATE assets SET lookup=:lookup WHERE id=:id', {
+            db.run(con, 'UPDATE physical_assets SET lookup=:lookup WHERE id=:id', {
                 lookup,
                 id,
             })
             if (!ctx.demo && b.category !== 'home') requestPrices(id)
             return saved({ id })
         }
-        const old = db.one(con, 'SELECT * FROM assets WHERE id=:id', { id: b.id }), value = number(b.value, 'What it is worth')
+        const old = db.one(con, 'SELECT * FROM physical_assets WHERE id=:id', { id: b.id }), value = number(b.value, 'What it is worth')
         if (!old) throw new Error('No such item.')
         if (rate != null && rate <= -100) throw new Error('Yearly change must be above -100%.')
         // Changed details deserve a fresh try, and make a parked price meaningless.
-        db.run(con, 'UPDATE assets SET name=:name,details=:details,purchase_price=:purchase_price,purchase_date=:purchase_date,yearly_change_pct=:yearly_change_pct,lookup=:lookup,last_message=NULL,pending=NULL WHERE id=:id', {
+        db.run(con, 'UPDATE physical_assets SET name=:name,details=:details,purchase_price=:purchase_price,purchase_date=:purchase_date,yearly_change_pct=:yearly_change_pct,lookup=:lookup,last_message=NULL,pending=NULL WHERE id=:id', {
             name,
             details,
             purchase_price: paid,
@@ -238,7 +238,7 @@ export function createApi(ctx: Context) {
             lookup,
             id: old.id,
         })
-        if (value != null && Math.abs(value - money.r2(money.assetValue(old))) > 0.005) money.recordValuation(con, old.id, value, 'Typed in by you')
+        if (value != null && Math.abs(value - money.r2(money.physicalAssetValue(old))) > 0.005) money.recordValuation(con, old.id, value, 'Typed in by you')
         return saved({ id: old.id as number })
     }
 
@@ -269,7 +269,7 @@ export function createApi(ctx: Context) {
                 else if (empty(v)) db.setSetting(con, k, db.DEFAULTS[k])
                 else db.setSetting(con, k, limited(k, v))
             }
-            if ('ai' in b || 'model' in b) { db.setSetting(con, 'model_fit', null); ai.forget(); db.run(con, 'UPDATE assets SET last_try=NULL WHERE last_message IS NOT NULL') }
+            if ('ai' in b || 'model' in b) { db.setSetting(con, 'model_fit', null); ai.forget(); db.run(con, 'UPDATE physical_assets SET last_try=NULL WHERE last_message IS NOT NULL') }
         })
         return saved({})
     }
@@ -301,7 +301,7 @@ export function createApi(ctx: Context) {
         }
         if (b.kind === 'tavily' || b.kind === 'marketcheck') {
             saveSecret(b.kind + '_key', words(b.key, 'The key'))
-            db.run(con, 'UPDATE assets SET last_try=NULL, last_message=NULL WHERE last_message IS NOT NULL') // retry failed lookups
+            db.run(con, 'UPDATE physical_assets SET last_try=NULL, last_message=NULL WHERE last_message IS NOT NULL') // retry failed lookups
         } else if (b.kind === 'plaid' || b.kind === 'snaptrade') {
             const id = words(b.id, 'The client ID'), secret = words(b.secret, 'The secret')
             saveSecret(b.kind + '_client_id', id)
@@ -336,7 +336,7 @@ export function createApi(ctx: Context) {
             return_pct: number(b.return_pct, 'Growth') ?? 2.5,
         })),
         remove(b: Row) {
-            if (!['accounts', 'assets', 'goals'].includes(b.table)) throw new Error('Unknown.')
+            if (!['accounts', 'physical_assets', 'goals'].includes(b.table)) throw new Error('Unknown.')
             if (b.table === 'accounts') {
                 const a = db.one(con, 'SELECT source, gone FROM accounts WHERE id=:id', { id: b.id })
                 if (a && !['manual', 'file'].includes(a.source) && !a.gone) throw new Error('This account comes from a connection and would return. Turn off "Count it in my net worth" instead.')
@@ -356,12 +356,12 @@ export function createApi(ctx: Context) {
             return {}
         },
         answerPending(b: Row) {
-            const a = db.one(con, 'SELECT * FROM assets WHERE id=:id', { id: b.id })
+            const a = db.one(con, 'SELECT * FROM physical_assets WHERE id=:id', { id: b.id })
             if (!a?.pending) throw new Error('There is nothing waiting for this item.')
             if (b.use) prices.accept(con, a.id, JSON.parse(a.pending))
             else { // keep the old value and look again at the usual interval
-                money.recordValuation(con, a.id, money.r2(money.assetValue(a)), 'You kept your own value')
-                db.run(con, 'UPDATE assets SET pending=NULL, last_message=NULL WHERE id=:id', { id: a.id })
+                money.recordValuation(con, a.id, money.r2(money.physicalAssetValue(a)), 'You kept your own value')
+                db.run(con, 'UPDATE physical_assets SET pending=NULL, last_message=NULL WHERE id=:id', { id: a.id })
             }
             return saved({})
         },
@@ -384,7 +384,7 @@ export function createApi(ctx: Context) {
         },
     }
 
-    /** Runs hourly. Prices of things are looked up when old; banks only if the user turned on the daily refresh. */
+    /** Runs hourly. Prices of physical assets are looked up when old; banks only if the user turned on the daily refresh. */
     async function background() {
         if (ctx.demo) return
         const s = db.settings(con), age = s.last_sync ? Date.now() - Date.parse(s.last_sync) : Infinity
@@ -397,7 +397,7 @@ export function createApi(ctx: Context) {
         connect: command(connect),
         saveKeys: command(saveKeys),
         saveAccount: command(saveAccount),
-        saveAsset: command(saveAsset),
+        savePhysicalAsset: command(savePhysicalAsset),
         saveSettings: command(saveSettings),
         transactions: command(actions.transactions),
         saveGoal: command(actions.saveGoal),

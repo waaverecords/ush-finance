@@ -16,7 +16,7 @@ import { twMerge } from 'tailwind-merge'
 import { ClaudeCodeLogo, CodexLogo, OllamaLogo, PlaceMark } from './logos'
 import type { AiStatus } from '../../main/api'
 import { cap, cents, plural, since } from '../format'
-import { AsyncButton, ProgressBar, Button, Card, ConfirmDialog, EmptyState, CardHeader, FieldGroup, Modal, Select, Badge, say } from '../ui'
+import { AsyncButton, ProgressBar, Button, Card, ConfirmDialog, EmptyState, CardHeader, Modal, Select, Badge, say } from '../ui'
 import { useStateData } from '../store'
 import { call } from '../ipc'
 import { attempt } from '../attempt'
@@ -278,7 +278,7 @@ export function Connections() {
                             'tavily',
                             'Web search, Tavily',
                             'https://app.tavily.com',
-                            'Finds used prices for most things. When it finds too little, Claude Code or Codex searches instead, if you have one.',
+                            'Finds used prices for most physical assets. When it finds too little, Claude Code or Codex searches instead, if you have one.',
                         ],
                         [
                             'marketcheck',
@@ -389,6 +389,10 @@ const AI: Record<AiStatus['providers'][number]['id'], {
         note: 'Runs on this computer, with nothing else to install.',
     },
 }
+function sizeLabel({ gpu, model }: AiStatus, { size, needs }: AiStatus['models'][number]) {
+    if (size === model.recommended) return `${size} (recommended)`
+    return gpu.memory_gb && gpu.memory_gb < needs - 0.3 ? `${size} (needs ${needs} GB)` : size
+}
 function AiCard() {
     const s = useStateData(),
         [m, setM] = useState<AiStatus | null>(null),
@@ -402,11 +406,13 @@ function AiCard() {
         return () => clearTimeout(t)
     }, [m, look])
     const pick = (ai: string) => attempt(() => call('saveSettings', { ai }).andThen(() => look()))
+    // The recommended size is saved as no choice, so it still follows the graphics card.
+    const pickSize = (size: string) => void attempt(() => call('saveSettings', { model: size === m?.model.recommended ? '' : size }).andThen(() => look()))
     return (
         <Card>
             <CardHeader
                 title="AI that reads prices"
-                note="Only used to look up what your things sell for. Your accounts work without it. The first one that's ready is used."
+                note="Only used to look up what your physical assets sell for. Your accounts work without it."
                 trailing={
                     <AsyncButton
                         variant="plain"
@@ -421,11 +427,12 @@ function AiCard() {
                     {m.providers.map((p) => {
                         const a = AI[p.id],
                             on = m.active === p.id,
-                            loading = m.pull.running && m.pull.into === p.id
+                            loading = m.pull.running && m.pull.into === p.id,
+                            canDownload = !!p.downloaded && !p.downloaded.includes(m.model.size)
                         return (
                             <div
                                 key={p.id}
-                                className="flex items-center gap-3.5 border-t border-line py-3"
+                                className="flex flex-wrap items-center gap-3.5 border-t border-line py-3"
                             >
                                 <span className={twMerge(
                                         'grid size-9 shrink-0 place-items-center rounded-xl',
@@ -436,7 +443,7 @@ function AiCard() {
                                         strokeWidth={1.8}
                                     />
                                 </span>
-                                <div className="min-w-0 flex-1">
+                                <div className="min-w-40 flex-1">
                                     <div className="flex items-center gap-2 text-[13px] font-medium">
                                         {a.name}
                                         {p.plan && <Badge>{cap(p.plan)} plan</Badge>}
@@ -444,6 +451,13 @@ function AiCard() {
                                     <div className="text-xs text-soft">
                                         {p.detail}. {(p.ready || p.id === 'builtin' || p.id === 'ollama') && a.note}
                                     </div>
+                                    {p.downloaded && (
+                                        <div className="text-xs text-soft">
+                                            {m.gpu.memory_gb
+                                                ? `${m.model.recommended} suits your ${m.gpu.name}, ${m.gpu.memory_gb} GB.`
+                                                : `Your graphics card couldn't be read, so the smallest is recommended.`}
+                                        </div>
+                                    )}
                                     {loading && (
                                         <div className="mt-2 max-w-72">
                                             <ProgressBar
@@ -453,66 +467,64 @@ function AiCard() {
                                         </div>
                                     )}
                                 </div>
-                                {loading ? (
-                                    <span className="num text-xs text-soft">{m.pull.percent}%</span>
-                                ) : on ? (
-                                    <Badge color="good">
-                                        <Check
-                                            size={12}
-                                            className="mr-1"
+                                <div className="ml-auto flex shrink-0 items-center gap-3.5">
+                                    {p.downloaded && (
+                                        <Select
+                                            aria-label={`Model size for ${a.name}`}
+                                            className="w-44"
+                                            disabled={m.pull.running}
+                                            value={m.model.size}
+                                            onValueChange={pickSize}
+                                            options={m.models.map((x) => [x.size, sizeLabel(m, x)])}
                                         />
-                                        In use
-                                    </Badge>
-                                ) : p.ready ? (
-                                    <Badge>Ready</Badge>
-                                ) : p.id === 'builtin' || (p.id === 'ollama' && p.detail.startsWith('Running')) ? (
-                                    <AsyncButton
-                                        icon={<Download />}
-                                        disabled={s.demo || m.pull.running}
-                                        job={() => call('aiDownload', { into: p.id }).andThen(() => look())}
-                                    >
-                                        Download {p.id === 'ollama' ? m.model.ollama_gb : m.model.download_gb} GB
-                                    </AsyncButton>
-                                ) : (
-                                    <CircleDashed
-                                        size={16}
-                                        className="text-soft"
-                                    />
-                                )}
+                                    )}
+                                    {loading ? (
+                                        <span className="num text-xs text-soft">{m.pull.percent}%</span>
+                                    ) : canDownload && (
+                                        <AsyncButton
+                                            icon={<Download />}
+                                            disabled={s.demo || m.pull.running}
+                                            job={() => call('aiDownload', { into: p.id }).andThen(() => look())}
+                                        >
+                                            Download {p.id === 'ollama' ? m.model.ollama_gb : m.model.download_gb} GB
+                                        </AsyncButton>
+                                    )}
+                                    {on ? (
+                                        <Badge color="good">
+                                            <Check
+                                                size={12}
+                                                className="mr-1"
+                                            />
+                                            In use
+                                        </Badge>
+                                    ) : p.ready ? (
+                                        <Badge>Ready</Badge>
+                                    ) : !p.downloaded && (
+                                        <CircleDashed
+                                            size={16}
+                                            className="text-soft"
+                                        />
+                                    )}
+                                </div>
                             </div>
                         )
                     })}
                     {m.pull.error && <p className="mt-2 text-[13px] text-bad">{m.pull.error}</p>}
-                    <div className="mt-2 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
-                        <FieldGroup label="Which one to use">
-                            <Select
-                                aria-label="Which AI to use"
-                                value={m.choice}
-                                onValueChange={pick}
-                                options={[
-                                    ['auto', 'Automatic (recommended)'],
-                                    ...m.providers.map((p) => [p.id, AI[p.id].name] as [string, string]),
-                                ]}
-                            />
-                        </FieldGroup>
-                        <FieldGroup
-                            label="Size of the local model"
-                            note={
-                                m.gpu.memory_gb
-                                    ? `${m.gpu.name}, ${m.gpu.memory_gb} GB. Only matters for the last two.`
-                                    : "Your graphics card couldn't be read, so the smallest is chosen."
-                            }
-                        >
-                            <Select
-                                aria-label="Local model"
-                                value={m.model.chosen_by_you ? m.model.size : ''}
-                                onValueChange={(model) => void attempt(() => call('saveSettings', { model }).andThen(() => look()))}
-                                options={[
-                                    ['', `Fits my computer (${m.model.size})`],
-                                    ...m.models.map((x) => [x.size, `${x.size}, ${x.gb} GB download`] as [string, string]),
-                                ]}
-                            />
-                        </FieldGroup>
+                    <div className="flex flex-wrap items-center gap-3.5 border-t border-line pt-4">
+                        <div className="min-w-52 flex-1">
+                            <div className="text-[13px] font-medium">Which one to use</div>
+                            <div className="text-xs text-soft">Automatic takes the first one in this list that's ready.</div>
+                        </div>
+                        <Select
+                            aria-label="Which AI to use"
+                            className="w-60"
+                            value={m.choice}
+                            onValueChange={pick}
+                            options={[
+                                ['auto', 'Automatic (recommended)'],
+                                ...m.providers.map((p) => [p.id, AI[p.id].name] as [string, string]),
+                            ]}
+                        />
                     </div>
                 </>
             ) : (

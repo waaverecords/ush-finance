@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { State } from '../main/api'
 import { call } from './ipc'
 
-export type Page = 'overview' | 'accounts' | 'investments' | 'activity' | 'goals' | 'things' | 'connections' | 'settings'
+export type Page = 'overview' | 'accounts' | 'investments' | 'activity' | 'goals' | 'physical_assets' | 'connections' | 'settings'
 
 export const useApp = create<{
     s: State | null;

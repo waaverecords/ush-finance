@@ -46,5 +46,5 @@ Electron, React, TypeScript, Tailwind 4, Base UI, Zustand, Tabler icons and encr
 - Plaid is the main way to connect everything, because the user asked for it. The app still says that Desjardins tells members never to share
     their password. AccèsD files, SnapTrade and the Coinbase key stay as other ways. `money.netWorth` warns when one place comes in two ways.
 - Plaid's `products` filters which institutions are offered. Keep it to transactions, with investments in `optional_products`.
-- Accounts keep their own currency. Assets, goals and history are stored in the display currency and converted when it changes.
+- Accounts keep their own currency. Physical assets, goals and history are stored in the display currency and converted when it changes.
 - The packaged app has the Vulkan and CPU engines for the built-in model, not CUDA, to save 500 MB.

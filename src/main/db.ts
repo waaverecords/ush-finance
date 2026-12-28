@@ -67,7 +67,7 @@ export const DEFAULTS: Row = {
     region: '',
     currency: 'CAD',
     distance: null, // km or miles; null = usual for the country
-    count_things: true,
+    count_physical_assets: true,
     auto_prices: true,
     confirm_pct: 50, // a bigger price change than this waits for the user
     days_between_checks: 30,

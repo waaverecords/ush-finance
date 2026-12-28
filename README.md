@@ -17,7 +17,7 @@ You can turn on a daily refresh in **Settings**; it is off at first.
 
 Activity shows the authorization date when Plaid supplies it. Otherwise it shows the posting date. Cash flow uses posting dates. The first refresh after this upgrade also checks available Plaid history for older purchase dates.
 
-## Prices of your things
+## Prices of your physical assets
 
 While it's open, the app looks up used prices when they get old: every 30 days unless you choose otherwise.
 In **Settings** you can change that, give a category its own number of days or its own discount on asking prices, or turn this off.
@@ -40,8 +40,8 @@ In **Settings** you can change that, give a category its own number of days or i
 ## Ask Claude about your money (MCP)
 
 On the **Connections** page, choose **Show the setup**. It gives you what to paste in the Claude desktop app, or one command for Claude Code.
-Claude can then query your net worth, accounts, holdings, transactions, cash flow, goals, things and connections, and run projections.
-It can also add and delete things and goals. A delete can't be undone.
+Claude can then query your net worth, accounts, holdings, transactions, cash flow, goals, physical assets and connections, and run projections.
+It can also add and delete physical assets and goals. A delete can't be undone.
 The Ush Finance window doesn't need to be open.
 
 ## Where things are kept

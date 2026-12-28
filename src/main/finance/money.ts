@@ -3,9 +3,9 @@ import { err, ok } from 'neverthrow'
 import * as db from '../db'
 import type { Con, Row } from '../db'
 
-export const GROUPS = ['cash', 'investments', 'retirement', 'crypto', 'things']
+export const GROUPS = ['cash', 'investments', 'retirement', 'crypto', 'physical_assets']
 
-/** Rule-of-thumb yearly change, in %. Each asset can override it. */
+/** Rule-of-thumb yearly change, in %. Each physical asset can override it. */
 export const CATEGORIES: Record<string, number> = {
     car: -15,
     electronics: -25,
@@ -52,12 +52,12 @@ export function changeCurrency(con: Con, next: string) {
     const f = convert(1, s.currency, next, s.fx)
     if (f == null) throw new NeedsInput('Exchange rates are not loaded yet. Press Refresh first.')
     db.tx(con, () => {
-        db.run(con, 'UPDATE assets SET value=value*:factor, purchase_price=purchase_price*:factor', { factor: f })
+        db.run(con, 'UPDATE physical_assets SET value=value*:factor, purchase_price=purchase_price*:factor', { factor: f })
         db.run(con, 'UPDATE valuations SET value=value*:factor, low=low*:factor, high=high*:factor', { factor: f })
-        for (const a of db.rows(con, 'SELECT id, pending FROM assets WHERE pending IS NOT NULL')) {
+        for (const a of db.rows(con, 'SELECT id, pending FROM physical_assets WHERE pending IS NOT NULL')) {
             const p = JSON.parse(a.pending)
             for (const k of ['value', 'low', 'high']) if (p[k] != null) p[k] *= f
-            db.run(con, 'UPDATE assets SET pending=:pending WHERE id=:id', {
+            db.run(con, 'UPDATE physical_assets SET pending=:pending WHERE id=:id', {
                 pending: JSON.stringify(p),
                 id: a.id,
             })
@@ -75,22 +75,22 @@ export function changeCurrency(con: Con, next: string) {
     })
 }
 
-/** Last checked value, drifted by the asset's yearly change since that check. */
-export function assetValue(a: Row, on = db.today()): number {
+/** Last checked value, drifted by the physical asset's yearly change since that check. */
+export function physicalAssetValue(a: Row, on = db.today()): number {
     return a.value * (1 + a.yearly_change_pct / 100) ** Math.max(0, yearsBetween(a.valued_on, on))
 }
 
-export function listAssets(con: Con): Row[] {
+export function listPhysicalAssets(con: Con): Row[] {
     const s = db.settings(con)
-    return db.rows(con, 'SELECT * FROM assets ORDER BY name').map(a => {
+    return db.rows(con, 'SELECT * FROM physical_assets ORDER BY name').map(a => {
         const age = daysBetween(a.valued_on, db.today()), recheck_days = settingFor(s, a.category, 'days_between_checks')
-        const checks = db.rows(con, 'SELECT date,value,low,high,source,note FROM valuations WHERE asset_id=:asset_id ORDER BY date DESC, id DESC', { asset_id: a.id })
+        const checks = db.rows(con, 'SELECT date,value,low,high,source,note FROM valuations WHERE physical_asset_id=:physical_asset_id ORDER BY date DESC, id DESC', { physical_asset_id: a.id })
         return {
             ...a,
             recheck_days,
             pending: JSON.parse(a.pending ?? 'null'),
             lookup: JSON.parse(a.lookup ?? '{}'),
-            current_value: r2(assetValue(a)),
+            current_value: r2(physicalAssetValue(a)),
             days_since_check: age,
             check_due: age >= recheck_days || !checks.length,
             checks,
@@ -122,7 +122,7 @@ export function netWorth(con: Con) {
         const age = daysBetween(a.as_of, db.today())
         if (age > 35) warnings.push(`${a.name} was last updated ${age} days ago.`)
     }
-    if (s.count_things) for (const a of db.rows(con, 'SELECT * FROM assets')) totals.things += assetValue(a)
+    if (s.count_physical_assets) for (const a of db.rows(con, 'SELECT * FROM physical_assets')) totals.physical_assets += physicalAssetValue(a)
     for (const name of ['Desjardins', 'Wealthsimple', 'Coinbase']) {
         const n = db.one(con, `SELECT COUNT(DISTINCT source) AS n FROM accounts WHERE included AND NOT gone AND source!='manual' AND institution LIKE :institution`, { institution: `%${name}%` })!.n
         if (n > 1) warnings.push(`${name} is connected in more than one way, so it may be counted twice. Disconnect one on the Connections page, or stop counting the extra accounts.`)
@@ -418,9 +418,9 @@ export function payoff(balance: number, yearlyRate: number, payment: number, ext
     })
 }
 
-// ---------- assets ----------
+// ---------- physical assets ----------
 
-export interface NewAsset {
+export interface NewPhysicalAsset {
     name: string;
     category: string;
     value: number;
@@ -430,13 +430,13 @@ export interface NewAsset {
     yearly_change_pct?: number | null;
     valued_on?: string | null
 }
-export function addAsset(con: Con, a: NewAsset): number {
+export function addPhysicalAsset(con: Con, a: NewPhysicalAsset): number {
     if (!(a.category in CATEGORIES)) throw new Error('Category must be one of: ' + Object.keys(CATEGORIES).join(', '))
     if (!(a.value >= 0)) throw new Error("Value can't be negative.")
     for (const d of [a.purchase_date, a.valued_on]) if (d) checkDay(d)
     const rate = a.yearly_change_pct ?? CATEGORIES[a.category]
     if (rate <= -100) throw new Error('Yearly change must be above -100%.')
-    return db.run(con, 'INSERT INTO assets(name,category,details,purchase_price,purchase_date,value,valued_on,yearly_change_pct,recheck_days) VALUES(:name,:category,:details,:purchase_price,:purchase_date,:value,:valued_on,:yearly_change_pct,:recheck_days)', {
+    return db.run(con, 'INSERT INTO physical_assets(name,category,details,purchase_price,purchase_date,value,valued_on,yearly_change_pct,recheck_days) VALUES(:name,:category,:details,:purchase_price,:purchase_date,:value,:valued_on,:yearly_change_pct,:recheck_days)', {
         name: a.name,
         category: a.category,
         details: a.details ?? null,
@@ -450,12 +450,12 @@ export function addAsset(con: Con, a: NewAsset): number {
 }
 
 export function recordValuation(con: Con, id: number, value: number, source: string, low?: number | null, high?: number | null, note?: string | null) {
-    if (!db.one(con, 'SELECT id FROM assets WHERE id=:id', { id })) throw new Error('No such asset.')
+    if (!db.one(con, 'SELECT id FROM physical_assets WHERE id=:id', { id })) throw new Error('No such physical asset.')
     if (!(value >= 0) || (low != null && low > value) || (high != null && high < value)) throw new Error('Needs low <= value <= high, none negative.')
     if (!source.trim()) throw new Error('Say where the price comes from.')
     db.tx(con, () => {
-        db.run(con, 'INSERT INTO valuations(asset_id,date,value,low,high,source,note) VALUES(:asset_id,:date,:value,:low,:high,:source,:note)', {
-            asset_id: id,
+        db.run(con, 'INSERT INTO valuations(physical_asset_id,date,value,low,high,source,note) VALUES(:physical_asset_id,:date,:value,:low,:high,:source,:note)', {
+            physical_asset_id: id,
             date: db.today(),
             value,
             low: low ?? null,
@@ -463,7 +463,7 @@ export function recordValuation(con: Con, id: number, value: number, source: str
             source,
             note: note ?? null,
         })
-        db.run(con, 'UPDATE assets SET value=:value, valued_on=:valued_on WHERE id=:id', {
+        db.run(con, 'UPDATE physical_assets SET value=:value, valued_on=:valued_on WHERE id=:id', {
             value,
             valued_on: db.today(),
             id,

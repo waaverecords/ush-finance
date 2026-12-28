@@ -35,8 +35,8 @@ export function Accounts() {
                 <div className="flex flex-wrap gap-10">
                     <Metric
                         label="You own"
-                        value={money(s.now.owned - s.now.by_group.things)}
-                        note="Not counting things"
+                        value={money(s.now.owned - s.now.by_group.physical_assets)}
+                        note="Not counting physical assets"
                     />
                     <Metric
                         label="You owe"

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { IconSearch as Search } from '@tabler/icons-react'
-import { cap, day, money, type Asset } from '../format'
+import { cap, day, money, type PhysicalAsset } from '../format'
 import { AsyncButton, Button, Form, Input, Modal, type FieldSpec } from '../ui'
 import { useStateData } from '../store'
 import { call } from '../ipc'
@@ -12,8 +12,8 @@ const HINT: Record<string, string> = {
     'trading cards': 'Charizard, Base Set 4/102',
     furniture: 'IKEA Kivik 3-seat sofa, grey',
 }
-export function AssetForm({ a, close }: {
-    a: Partial<Asset> | null;
+export function PhysicalAssetForm({ a, close }: {
+    a: Partial<PhysicalAsset> | null;
     close(): void
 }) {
     const s = useStateData(),
@@ -108,7 +108,7 @@ export function AssetForm({ a, close }: {
         <Modal
             open={!!a}
             close={done}
-            title={!cat ? 'What kind of thing is it?' : a?.id ? a.name : `Add: ${cat}`}
+            title={!cat ? 'What kind of physical asset is it?' : a?.id ? a.name : `Add: ${cat}`}
             note={
                 last &&
                 `Last price, ${day(last.date)}: ${money(last.value)}${last.low != null && last.high != null ? ` (most between ${money(last.low)} and ${money(last.high)})` : ''}. ${last.source.slice(0, 220)}`
@@ -132,7 +132,7 @@ export function AssetForm({ a, close }: {
                     key={`${a.id ?? 0}${cat}`}
                     fields={fields}
                     close={done}
-                    save={(v) => call('saveAsset', {
+                    save={(v) => call('savePhysicalAsset', {
                         id: a.id,
                         category: cat,
                         card_id: l.card_id,
@@ -164,7 +164,7 @@ export function AssetForm({ a, close }: {
                             ? {
                                 text: 'It leaves the app with its price history.',
                                 job: () => call('remove', {
-                                    table: 'assets',
+                                    table: 'physical_assets',
                                     id: a.id,
                                 }),
                             }

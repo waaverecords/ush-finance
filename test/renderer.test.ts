@@ -17,7 +17,7 @@ import { Goals } from '../src/renderer/goals/Goals'
 import { Investments } from '../src/renderer/investments/Investments'
 import { Overview } from '../src/renderer/overview/Overview'
 import { Settings } from '../src/renderer/settings/Settings'
-import { Things } from '../src/renderer/things/Things'
+import { PhysicalAssets } from '../src/renderer/physical-assets/PhysicalAssets'
 import { reload, useApp } from '../src/renderer/store'
 
 // Server rendering reads the initial snapshot. Use the just-loaded demo snapshot instead.
@@ -54,7 +54,7 @@ test('all feature pages render the encrypted demo through the IPC and Zustand st
         vi.stubGlobal('window', { 'ush-finance': { call: (name: string) => invoke(handlers, name) } })
         expect((await reload()).isOk()).toBe(true)
         expect(useApp.getState().s?.accounts.length).toBeGreaterThan(0)
-        for (const Page of [Overview, Accounts, Investments, Activity, Goals, Things, Connections, Settings])
+        for (const Page of [Overview, Accounts, Investments, Activity, Goals, PhysicalAssets, Connections, Settings])
             expect(renderToStaticMarkup(createElement(Page))).toContain('<section')
     } finally {
         vi.unstubAllGlobals()
