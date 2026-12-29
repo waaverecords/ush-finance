@@ -1,4 +1,4 @@
-import { IconRotate, IconTrash } from '@tabler/icons-react'
+import { IconTrash } from '@tabler/icons-react'
 import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 import type { UIComponentProps } from './props'
@@ -21,7 +21,6 @@ type FormProps = UIComponentProps<
             text: string;
             job: Job
         }
-        reset?: Values
         submitLabel?: string
     }
 >
@@ -34,11 +33,10 @@ export interface FieldSpec {
     note?: string
     hint?: string
     required?: boolean
-    wide?: boolean
 }
-export type Values = Record<string, any>
+type Values = Record<string, any>
 
-export function Form({ fields, save, close, extra, remove, reset, submitLabel = 'Save', onSubmit, ...props }: FormProps) {
+export function Form({ fields, save, close, extra, remove, submitLabel = 'Save', onSubmit, ...props }: FormProps) {
     const [v, setV] = useState<Values>(() =>
             Object.fromEntries(fields.map((f) => [f.key, f.kind === 'switch' ? !!f.value : String(f.value ?? '')])),
         ),
@@ -81,7 +79,7 @@ export function Form({ fields, save, close, extra, remove, reset, submitLabel = 
                             key={f.key}
                             className={twMerge(
                                 'flex flex-col gap-1.5',
-                                (f.wide || !['number', 'date', 'select'].includes(f.kind ?? 'text')) && 'col-span-2',
+                                !['number', 'date', 'select'].includes(f.kind ?? 'text') && 'col-span-2',
                             )}
                         >
                             <span className="text-[13px] font-medium">{f.label}</span>
@@ -133,21 +131,6 @@ export function Form({ fields, save, close, extra, remove, reset, submitLabel = 
                             </Button>
                         }
                     />
-                )}
-                {reset && (
-                    <Button
-                        variant="plain"
-                        icon={<IconRotate />}
-                        onClick={() =>
-                            set(
-                                Object.fromEntries(
-                                    fields.map((f) => [f.key, f.kind === 'switch' ? !!reset[f.key] : String(reset[f.key] ?? '')]),
-                                ),
-                            )
-                        }
-                    >
-                        Reset
-                    </Button>
                 )}
                 <span className="flex-1" />
                 <Button onClick={close}>Cancel</Button>

@@ -4,7 +4,6 @@ import {
     IconArrowUpRight as ArrowUpRight,
     IconChartHistogram as ChartNoAxesCombined,
     IconBuildingBank as Landmark,
-    IconTarget as Target,
     IconAlertTriangle as TriangleAlert,
 } from '@tabler/icons-react'
 import { twMerge } from 'tailwind-merge'
@@ -185,7 +184,7 @@ export function Overview() {
                         ))}
                 </ul>
             </Card>
-            <Card className="col-span-12 md:col-span-6 xl:col-span-4">
+            <Card className="col-span-12 md:col-span-6">
                 <CardHeader
                     title="This month"
                     trailing={
@@ -232,7 +231,7 @@ export function Overview() {
                     )}
                 </div>
             </Card>
-            <Card className="col-span-12 md:col-span-6 xl:col-span-4">
+            <Card className="col-span-12 md:col-span-6">
                 <CardHeader title="Latest transactions" />
                 <div className="-my-2 divide-y divide-line">
                     {tx?.length ? (
@@ -248,46 +247,6 @@ export function Overview() {
                         <p className="py-2 text-[13px] text-soft">{tx ? 'None yet.' : ''}</p>
                     )}
                 </div>
-            </Card>
-            <Card className="col-span-12 xl:col-span-4">
-                <CardHeader
-                    title="Goals"
-                    trailing={
-                        <Button
-                            variant="plain"
-                            className="-mt-1.5 -mr-2"
-                            onClick={() => go('goals')}
-                        >
-                            All goals
-                        </Button>
-                    }
-                />
-                {s.goals.length ? (
-                    <div className="space-y-4">
-                        {s.goals.slice(0, 4).map((g) => (
-                            <div key={g.id}>
-                                <div className="mb-1.5 flex justify-between gap-3 text-[13px]">
-                                    <span className="truncate font-medium">{g.name}</span>
-                                    <span className="num text-soft">
-                                        {money(g.saved_now)} of {money(g.target)}
-                                    </span>
-                                </div>
-                                <ProgressBar
-                                    part={g.saved_now / g.target}
-                                    color="retirement"
-                                />
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <EmptyState
-                        icon={<Target />}
-                        title="No goals yet"
-                        action={<Button onClick={() => go('goals')}>Add a goal</Button>}
-                    >
-                        Save for a trip or a house and see what it takes each month.
-                    </EmptyState>
-                )}
             </Card>
         </div>
     )

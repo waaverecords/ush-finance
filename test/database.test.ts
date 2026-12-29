@@ -120,6 +120,26 @@ test('a database from before the rename keeps its physical assets, prices, histo
     }
 })
 
+test('upgrading drops goals and the retirement plan, and keeps the account a goal used', () => {
+    const old = new DatabaseSync(file), folder = join(__dirname, '../src/main/migrations')
+    for (const name of readdirSync(folder).sort().filter(n => n < '008')) {
+        old.exec(readFileSync(join(folder, name), 'utf8'))
+        if (name !== '000_migrations.sql') old.prepare('INSERT INTO migrations VALUES(?)').run(name)
+    }
+    old.exec(`INSERT INTO accounts(id,source,external_id,name,grp,balance,as_of) VALUES(3,'manual','s','Savings','cash',500,'2026-01-01');
+        INSERT INTO goals(name,target,target_date,account_id) VALUES('Trip',9000,'2028-01-01',3);
+        INSERT INTO settings VALUES('birth_year','1990'),('retirement_monthly','500'),('return_pct','6'),('region','"QC"')`)
+    old.close()
+    const con = connect(file)._unsafeUnwrap()
+    expect(rows(con, "SELECT name FROM sqlite_master WHERE name='goals'")).toEqual([])
+    expect(rows(con, 'SELECT key FROM settings')).toEqual([{ key: 'region' }])
+    expect(one(con, 'SELECT name, balance FROM accounts')).toEqual({
+        name: 'Savings',
+        balance: 500,
+    })
+    con.close()
+})
+
 test('failed key storage leaves a legacy file readable', () => {
     const old = new DatabaseSync(file)
     old.exec('CREATE TABLE assets(id INTEGER PRIMARY KEY)')

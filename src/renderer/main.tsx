@@ -17,7 +17,6 @@ import {
     IconPackage as Package,
     IconRefresh as RefreshCw,
     IconSettings as Cog,
-    IconTarget as Target,
 } from '@tabler/icons-react'
 import { twMerge } from 'tailwind-merge'
 import { plural, since } from './format'
@@ -29,7 +28,6 @@ import { Overview } from './overview/Overview'
 import { Accounts } from './accounts/Accounts'
 import { Investments } from './investments/Investments'
 import { Activity } from './activity/Activity'
-import { Goals } from './goals/Goals'
 import { PhysicalAssets } from './physical-assets/PhysicalAssets'
 import { Connections } from './connections/Connections'
 import { Settings } from './settings/Settings'
@@ -39,7 +37,6 @@ const PAGES: Record<Page, [string, Icon, () => React.ReactNode]> = {
     accounts: ['Accounts', Landmark, Accounts],
     investments: ['Investments', ChartNoAxesCombined, Investments],
     activity: ['Activity', ArrowLeftRight, Activity],
-    goals: ['Goals', Target, Goals],
     physical_assets: ['Physical assets', Package, PhysicalAssets],
     connections: ['Connections', Link2, Connections],
     settings: ['Settings', Cog, Settings],
@@ -216,7 +213,7 @@ function App() {
                             aria-label="Pages"
                             className="mt-3 flex flex-1 flex-col gap-0.5"
                         >
-                            {(['overview', 'accounts', 'investments', 'activity', 'goals', 'physical_assets'] as Page[]).map(link)}
+                            {(['overview', 'accounts', 'investments', 'activity', 'physical_assets'] as Page[]).map(link)}
                             <span className="flex-1" />
                             {(['connections', 'settings'] as Page[]).map(link)}
                         </nav>

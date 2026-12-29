@@ -44,18 +44,8 @@ test('physical assets lose value until they are checked', () => {
     expect([a.current_value, a.check_due]).toEqual([9000, false])
     expect(() => money.recordValuation(con, id, 9000, 'x', 9500)).toThrow()
 })
-test('goal maths round-trips', () => {
-    const need = money.monthlyNeeded(1000, 20000, 4, 36)
-    expect(money.futureValue(1000, need, 4, 36)).toBeCloseTo(20000, 2)
-    expect(money.monthlyNeeded(0, 1200, 0, 12)).toBeCloseTo(100, 6)
-    expect(() => money.saveGoal(con, {
-        name: 'x',
-        target: 1,
-        target_date: '2027-02-31',
-    })).toThrow()
-})
 test('the simulation matches the formula when markets are flat, and spreads out when they are not', () => {
-    const flat = money.simulate(10000, 200, 20, 5, 0, 2), want = money.futureValue(10000, 200, (1.05 / 1.02 - 1) * 100, 240)
+    const flat = money.simulate(10000, 200, 20, 5, 0, 2), growth = (1.05 / 1.02) ** 20, monthly = (1.05 / 1.02) ** (1 / 12) - 1, want = 10000 * growth + (200 * (growth - 1)) / monthly
     expect(Math.abs(flat.middle / want - 1)).toBeLessThan(0.002)
     const s = money.simulate(10000, 200, 20, 5, 12, 2, 80000)
     expect(s.bad_markets_10pct).toBeLessThan(s.middle); expect(s.middle).toBeLessThan(s.good_markets_90pct)
@@ -93,13 +83,9 @@ test('changing the currency moves everything, and back', () => {
         value: 1000,
         yearly_change_pct: 0,
     }); acc(con, 'a', 'cash', 100)
-    money.saveGoal(con, {
-        name: 'g',
-        target: 500,
-        target_date: '2030-01-01',
-    }); money.snapshot(con)
+    money.snapshot(con)
     money.changeCurrency(con, 'USD')
-    expect([money.netWorth(con).net_worth, money.listGoals(con)[0].target, money.history(con)[0].net_worth]).toEqual([792, 360, 792])
+    expect([money.netWorth(con).net_worth, money.history(con)[0].net_worth]).toEqual([792, 792])
     money.changeCurrency(con, 'CAD')
     expect(money.netWorth(con).net_worth).toBe(1100)
 })

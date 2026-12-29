@@ -2,7 +2,7 @@ import { Err, Ok } from 'neverthrow'
 import { command } from '../errors'
 /**
  * MCP server: lets Claude (or another LLM app) read the finances and do the maths.
- * It can edit goals, physical assets and hand-entered balances. It has no way to move money, place a trade, or see a password or key.
+ * It can edit physical assets and hand-entered balances. It has no way to move money, place a trade, or see a password or key.
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -63,12 +63,6 @@ function tool<S extends z.ZodRawShape>(name: string, description: string, shape:
     }) as any)
 }
 const optional = z.number().optional()
-function remove(c: Con, table: 'physical_assets' | 'goals', id: number) {
-    const old = db.one(c, `SELECT * FROM ${table} WHERE id=:id`, { id })
-    if (!old) throw new Error(`Nothing has the id ${id}.`)
-    db.run(c, `DELETE FROM ${table} WHERE id=:id`, { id })
-    return { deleted: old }
-}
 
 tool('get_net_worth', 'Current net worth, split into cash, investments, retirement, crypto, physical_assets and debts. Includes warnings on stale data: pass them on.', {}, c => ({
     ...money.netWorth(c),
@@ -106,7 +100,7 @@ tool('search_transactions', 'Find transactions, newest first. Every filter is op
         }
     })
 tool('get_connections', 'Which banks and services are connected, whether each one works, and when it was last refreshed.', {}, c => db.rows(c, 'SELECT name, kind, status, message, last_ok FROM connections ORDER BY name'))
-tool('get_settings', "The user's country, region, currency, and retirement and price-check settings.", {}, c => { const { fx: _fx, ...rest } = db.settings(c); return rest })
+tool('get_settings', "The user's country, region, currency and price-check settings.", {}, c => { const { fx: _fx, ...rest } = db.settings(c); return rest })
 tool('sync_accounts', "Fetch fresh balances from the connected services. Only call this when the user asks for fresh numbers: saved ones are used otherwise, and banks update about once a day.", {}, c => connectors.syncAll(c), false)
 tool('update_balance', 'Set the balance of a hand-entered account, such as the retirement plan at work, from a statement the user gives. Debts are positive.', {
     account_id: z.number().int(),
@@ -161,41 +155,12 @@ tool('record_physical_asset_value', 'Save a price you looked up: what the user c
             currency: s.currency,
         }
     }, false)
-tool('delete_physical_asset', 'Delete a physical asset the user owns, with its past price checks. This cannot be undone: only call it when the user asks to delete that physical asset.', { physical_asset_id: z.number().int() }, (c, a: any) => remove(c, 'physical_assets', a.physical_asset_id), false)
-tool('list_goals', 'Dream funds, with what each one needs per month and whether it is on track.', {}, c => money.listGoals(c))
-tool('save_goal', "Create a goal, or replace the one with goal_id. target_date is YYYY-MM-DD. If account_id is given, that account's balance is what is saved.",
-    {
-        name: z.string(),
-        target: z.number().positive(),
-        target_date: z.string(),
-        monthly: z.number().min(0).default(0),
-        saved: z.number().min(0).default(0),
-        account_id: z.number().int().optional(),
-        return_pct: z.number().min(-20).max(20).default(2.5),
-        goal_id: z.number().int().optional(),
-    },
-    (c, { goal_id, ...a }: any) => money.goalPlan(c, money.saveGoal(c, {
-        ...a,
-        id: goal_id,
-    })), false)
-tool('delete_goal', 'Delete a dream fund. Its linked account stays. This cannot be undone: only call it when the user asks to delete that goal.', { goal_id: z.number().int() }, (c, a: any) => remove(c, 'goals', a.goal_id), false)
-tool('retirement_plan', 'Is retirement on track? Uses the saved settings, and any value given here instead, to test a what-if. Changes nothing.',
-    {
-        retirement_age: z.number().int().optional(),
-        yearly_income_wanted: optional,
-        yearly_pensions: optional,
-        monthly_savings: optional,
-        return_pct: optional,
-        volatility_pct: optional,
-        inflation_pct: optional,
-        withdrawal_pct: optional,
-    },
-    (c, { yearly_income_wanted, yearly_pensions, monthly_savings, ...a }: any) => money.retirement(c, {
-        ...a,
-        retirement_income_yearly: yearly_income_wanted,
-        pensions_yearly: yearly_pensions,
-        retirement_monthly: monthly_savings,
-    }))
+tool('delete_physical_asset', 'Delete a physical asset the user owns, with its past price checks. This cannot be undone: only call it when the user asks to delete that physical asset.', { physical_asset_id: z.number().int() }, (c, a: any) => {
+    const id = a.physical_asset_id, old = db.one(c, 'SELECT * FROM physical_assets WHERE id=:id', { id })
+    if (!old) throw new Error(`Nothing has the id ${id}.`)
+    db.run(c, 'DELETE FROM physical_assets WHERE id=:id', { id })
+    return { deleted: old }
+}, false)
 tool('project', 'What an amount plus monthly deposits could grow to, in bad, middling and good markets, in today\'s dollars.',
     {
         start: z.number(),
@@ -225,7 +190,7 @@ prompt('check_my_physical_assets', 'Look up what your car, cards, LEGO and other
 Prefer sold prices over asking prices (for example eBay sold listings, BrickLink for LEGO, TCGplayer or PriceCharting for cards). Match model, year, km and condition.
 Note each price's currency: a plain $ can be US or Canadian. Put them in one currency before comparing. Save each with record_physical_asset_value, giving that currency, low, high and your source links. If you can't find at least two comparable prices, don't save anything for that item and say so.
 If details are missing, ask me. Finish with a short table of old and new values.`)
-prompt('money_review', 'A review of your finances with the best next moves.', `Call get_net_worth, list_accounts, get_cash_flow, list_goals and retirement_plan. If the balances are more than a few days old, ask me whether to refresh them with sync_accounts first.
+prompt('money_review', 'A review of your finances with the best next moves.', `Call get_net_worth, list_accounts and get_cash_flow. If the balances are more than a few days old, ask me whether to refresh them with sync_accounts first.
 Tell me where I stand in plain words, then the three moves that would raise my net worth the most, each with its effect in dollars from debt_payoff or project.
 Check in this order: costly debt, an employer match I'm not using, an emergency fund, then tax-sheltered accounts. Look up this year's limits online. Ask me for anything that is missing instead of guessing.`)
 

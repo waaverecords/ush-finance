@@ -115,27 +115,7 @@ function seed(con: db.Con) {
             purchase_date: '2022-05-04',
             valued_on: day(-12),
         }), 12, 640, 560, 720)
-        money.saveGoal(con, {
-            name: 'Japan trip',
-            target: 9000,
-            target_date: day(540),
-            monthly: 250,
-            saved: 2600,
-        })
-        money.saveGoal(con, {
-            name: 'House down payment',
-            target: 60000,
-            target_date: day(1825),
-            monthly: 600,
-            account_id: ids.Savings,
-        })
-        for (const [k, v] of Object.entries({
-            birth_year: y - 36,
-            retirement_income_yearly: 55000,
-            pensions_yearly: 20000,
-            retirement_monthly: 500,
-            last_sync: db.now(),
-        })) db.setSetting(con, k, v)
+        db.setSetting(con, 'last_sync', db.now())
         const net = money.netWorth(con)
         for (let i = 60; i > 0; i--) {
             const f = 1 - i * 0.0065 + uniform(-0.01, 0.01), g = Object.fromEntries(Object.entries(net.by_group).map(([k, v]) => [k, money.r2(v * f)])), debts = money.r2(net.debts * (1 + i * 0.012))

@@ -28,15 +28,6 @@ export interface Context {
 
 const ACCOUNT_GROUPS = ['cash', 'investments', 'retirement', 'crypto', 'debt']
 const LIMITS: Record<string, [number, number]> = {
-    birth_year: [1900, 2020],
-    retirement_age: [30, 90],
-    retirement_income_yearly: [0, 1e7],
-    pensions_yearly: [0, 1e7],
-    retirement_monthly: [0, 1e6],
-    return_pct: [-5, 20],
-    volatility_pct: [0, 60],
-    inflation_pct: [-2, 20],
-    withdrawal_pct: [1, 15],
     asking_discount_pct: [0, 50],
     days_between_checks: [1, 3650],
     confirm_pct: [5, 500],
@@ -49,7 +40,7 @@ const CHOICES: Record<string, string[]> = {
     ai: ['auto', ...ai.ORDER],
     model: ['', ...ai.MODELS.map(m => m.size)],
 }
-const WHOLE = ['birth_year', 'retirement_age', 'days_between_checks']
+const WHOLE = ['days_between_checks']
 const SWITCHES = ['count_physical_assets', 'auto_prices', 'hide_amounts', 'auto_refresh']
 
 const empty = (v: unknown) => v === undefined || v === null || v === ''
@@ -84,8 +75,6 @@ export function createApi(ctx: Context) {
             ...rest,
             distance_now: prices.distance(s),
         }
-        const plan = money.retirement(con)
-        const retirement: Row = plan.isOk() ? plan.value : { needs: plan.error }
         return {
             demo: ctx.demo,
             now: money.netWorth(con),
@@ -96,11 +85,8 @@ export function createApi(ctx: Context) {
                 my_value: money.convert(h.units * h.price, h.currency || s.currency, s.currency, fx),
             })),
             physical_assets: money.listPhysicalAssets(con),
-            goals: money.listGoals(con),
-            retirement,
             cash_flow: money.cashFlow(con),
             settings: shown,
-            defaults: db.DEFAULTS,
             countries: Object.fromEntries(Object.entries(places.COUNTRIES).map(([k, v]) => [k, v.name])),
             currencies: places.CURRENCIES,
             categories: Object.keys(money.CATEGORIES),
@@ -325,18 +311,8 @@ export function createApi(ctx: Context) {
                     own_move,
                 }))
             .sort((a, b) => b.date.localeCompare(a.date)),
-        saveGoal: (b: Row) => saved(money.saveGoal(con, {
-            id: b.id,
-            name: words(b.name, 'The name'),
-            target: needed(b.target, 'The amount'),
-            target_date: words(b.target_date, 'The date'),
-            monthly: number(b.monthly, 'Monthly amount') ?? 0,
-            saved: number(b.saved, 'Saved so far') ?? 0,
-            account_id: b.account_id ? Number(b.account_id) : null,
-            return_pct: number(b.return_pct, 'Growth') ?? 2.5,
-        })),
         remove(b: Row) {
-            if (!['accounts', 'physical_assets', 'goals'].includes(b.table)) throw new Error('Unknown.')
+            if (!['accounts', 'physical_assets'].includes(b.table)) throw new Error('Unknown.')
             if (b.table === 'accounts') {
                 const a = db.one(con, 'SELECT source, gone FROM accounts WHERE id=:id', { id: b.id })
                 if (a && !['manual', 'file'].includes(a.source) && !a.gone) throw new Error('This account comes from a connection and would return. Turn off "Count it in my net worth" instead.')
@@ -400,7 +376,6 @@ export function createApi(ctx: Context) {
         savePhysicalAsset: command(savePhysicalAsset),
         saveSettings: command(saveSettings),
         transactions: command(actions.transactions),
-        saveGoal: command(actions.saveGoal),
         remove: command(actions.remove),
         importFiles: command(actions.importFiles),
         disconnect: command(actions.disconnect),

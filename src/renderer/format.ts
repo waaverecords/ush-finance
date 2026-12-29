@@ -2,7 +2,6 @@ import type { State } from '../main/api'
 import { useApp } from './store'
 export type Account = State['accounts'][number]
 export type PhysicalAsset = State['physical_assets'][number]
-export type Goal = State['goals'][number]
 export type Transaction = {
     id: number
     date: string

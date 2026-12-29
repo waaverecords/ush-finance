@@ -62,8 +62,6 @@ export function changeCurrency(con: Con, next: string) {
                 id: a.id,
             })
         }
-        db.run(con, 'UPDATE goals SET target=target*:factor, saved=saved*:factor, monthly=monthly*:factor', { factor: f })
-        for (const k of ['retirement_income_yearly', 'pensions_yearly', 'retirement_monthly']) if (s[k]) db.setSetting(con, k, r2(s[k] * f))
         for (const r of db.rows(con, 'SELECT * FROM snapshots')) {
             const data = Object.fromEntries(Object.entries(JSON.parse(r.data)).map(([k, v]) => [k, r2((v as number) * f)]))
             db.run(con, 'UPDATE snapshots SET data=:data WHERE date=:date', {
@@ -227,71 +225,7 @@ export function cashFlow(con: Con, months = 6) {
     }
 }
 
-// ---------- goals and projections ----------
-
-const monthlyRate = (yearly: number) => (1 + yearly / 100) ** (1 / 12) - 1
-
-export function futureValue(start: number, monthly: number, yearly: number, n: number) {
-    const r = monthlyRate(yearly), growth = (1 + r) ** n
-    return start * growth + (Math.abs(r) < 1e-12 ? monthly * n : (monthly * (growth - 1)) / r)
-}
-
-export function monthlyNeeded(start: number, target: number, yearly: number, n: number) {
-    if (n <= 0) return Math.max(0, target - start)
-    const r = monthlyRate(yearly), growth = (1 + r) ** n
-    return Math.max(0, (target - start * growth) / (Math.abs(r) < 1e-12 ? n : (growth - 1) / r))
-}
-
-export function goalPlan(con: Con, g: Row): Row {
-    let saved = g.saved
-    if (g.account_id) {
-        const acc = listAccounts(con).find(a => a.id === g.account_id)
-        saved = acc?.counted && acc.grp !== 'debt' ? acc.my_value : 0
-    }
-    const n = Math.max(0, Math.ceil(yearsBetween(db.today(), g.target_date) * 12))
-    const ends = futureValue(saved, g.monthly, g.return_pct, n)
-    return {
-        ...g,
-        saved_now: r2(saved),
-        months_left: n,
-        monthly_needed: r2(monthlyNeeded(saved, g.target, g.return_pct, n)),
-        on_track: ends >= g.target - 0.5,
-        projected_at_date: r2(ends),
-        gap_at_date: r2(Math.max(0, g.target - ends)),
-    }
-}
-
-export const listGoals = (con: Con) => db.rows(con, 'SELECT * FROM goals ORDER BY target_date').map(g => goalPlan(con, g))
-
-export function saveGoal(con: Con, g: {
-    name: string;
-    target: number;
-    target_date: string;
-    monthly?: number;
-    saved?: number;
-    account_id?: number | null;
-    return_pct?: number;
-    id?: number | null
-}): Row {
-    if (!g.name.trim() || !(g.target > 0)) throw new Error('Give the goal a name and an amount above zero.')
-    const v = {
-        name: g.name.trim(),
-        target: g.target,
-        target_date: checkDay(g.target_date),
-        saved: g.saved ?? 0,
-        account_id: g.account_id ?? null,
-        monthly: g.monthly ?? 0,
-        return_pct: g.return_pct ?? 2.5,
-    }
-    let id = g.id
-    if (id) {
-        if (!db.run(con, 'UPDATE goals SET name=:name,target=:target,target_date=:target_date,saved=:saved,account_id=:account_id,monthly=:monthly,return_pct=:return_pct WHERE id=:id', {
-            ...v,
-            id,
-        }).changes) throw new Error('No such goal.')
-    } else id = db.run(con, 'INSERT INTO goals(name,target,target_date,saved,account_id,monthly,return_pct) VALUES(:name,:target,:target_date,:saved,:account_id,:monthly,:return_pct)', v).id
-    return db.one(con, 'SELECT * FROM goals WHERE id=:id', { id })!
-}
+// ---------- projections ----------
 
 /** A repeatable random source, so that the same plan always shows the same numbers. */
 export function seeded(seed: number) {
@@ -352,37 +286,6 @@ export function simulate(start: number, monthly: number, years: number, returnPc
             good: pick(p, 0.9),
         } }),
     }
-}
-
-/** Retirement accounts plus investments, minus accounts set aside for a goal. */
-export function retirementStart(con: Con): number {
-    const forGoals = new Set(db.rows(con, 'SELECT account_id FROM goals WHERE account_id IS NOT NULL').map(g => g.account_id))
-    return listAccounts(con).filter(a => a.counted && ['retirement', 'investments'].includes(a.grp) && !forGoals.has(a.id)).reduce((t, a) => t + a.my_value, 0)
-}
-
-export function retirement(con: Con, override: Row = {}) {
-    const s: Row = {
-        ...db.settings(con),
-        ...Object.fromEntries(Object.entries(override).filter(([, v]) => v != null)),
-    }
-    const missing = [['birth_year', 'birth year'], ['retirement_income_yearly', 'yearly retirement income wanted']].filter(([k]) => !s[k]).map(([, l]) => l)
-    if (missing.length) return err('Fill in: ' + missing.join(', '))
-    const age = new Date().getFullYear() - s.birth_year, years = s.retirement_age - age
-    if (years <= 0) return err('The retirement age has already been reached. Set a later one to see a plan.')
-    const start = retirementStart(con), fromSavings = Math.max(0, s.retirement_income_yearly - s.pensions_yearly), target = fromSavings / (s.withdrawal_pct / 100)
-    const real = ((1 + s.return_pct / 100) / (1 + s.inflation_pct / 100) - 1) * 100
-    return ok({
-        age_now: age,
-        retire_at: s.retirement_age as number,
-        years_left: years,
-        counted_savings: r2(start),
-        savings_needed: r2(target),
-        income_from_savings_yearly: r2(fromSavings),
-        monthly_now: s.retirement_monthly as number,
-        monthly_needed: r2(monthlyNeeded(start, target, real, years * 12)),
-        projection: simulate(start, s.retirement_monthly, years, s.return_pct, s.volatility_pct, s.inflation_pct, target || null),
-        method: `Savings needed = yearly income from savings / ${s.withdrawal_pct}% withdrawal rate. Before tax, in today's dollars. Counts retirement and investment accounts not tied to a goal.`,
-    })
 }
 
 /** How long a debt takes, and what an extra payment saves. Interest compounds monthly. */

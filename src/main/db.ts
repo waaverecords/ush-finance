@@ -49,17 +49,8 @@ function migrate(con: Con) {
     })
 }
 
-/** Planning assumptions and preferences. All of them can be edited in the app. */
+/** Preferences. All of them can be edited in the app. */
 export const DEFAULTS: Row = {
-    birth_year: null,
-    retirement_age: 65,
-    retirement_income_yearly: null, // wanted, before tax, in today's dollars
-    pensions_yearly: 0, // QPP + OAS + employer pension, today's dollars
-    retirement_monthly: 0,
-    return_pct: 5,
-    volatility_pct: 10,
-    inflation_pct: 2.1,
-    withdrawal_pct: 4,
     fx: null,
     last_sync: null,
     auto_refresh: false, // off: banks are asked only when the user presses Refresh

@@ -24,7 +24,7 @@ Electron, React, TypeScript, Tailwind 4, Base UI, Zustand, Tabler icons and encr
 ## What the user asked for
 
 - Connect Desjardins (most of the money), Wealthsimple (stocks) and Coinbase (crypto). The retirement plan at work is optional.
-- An MCP server that can query everything, so that LLMs can do estimates and strategies for net worth, retirement and dream funds.
+- An MCP server that can query everything, so that LLMs can do estimates and strategies for net worth. The user had goals and the retirement plan removed.
 - Values of car, TV, LEGO, Pokémon cards and furniture found and kept fresh by the app itself.
 - One AI, the first available of: Claude Code subscription, Codex subscription, Ollama, a model the app downloads and runs. Local models must fit the graphics card.
 - A sleek, professional glass look, light and dark, with Base UI. Everything that deletes uses the trash icon; X only closes.
@@ -46,5 +46,5 @@ Electron, React, TypeScript, Tailwind 4, Base UI, Zustand, Tabler icons and encr
 - Plaid is the main way to connect everything, because the user asked for it. The app still says that Desjardins tells members never to share
     their password. AccèsD files, SnapTrade and the Coinbase key stay as other ways. `money.netWorth` warns when one place comes in two ways.
 - Plaid's `products` filters which institutions are offered. Keep it to transactions, with investments in `optional_products`.
-- Accounts keep their own currency. Physical assets, goals and history are stored in the display currency and converted when it changes.
+- Accounts keep their own currency. Physical assets and history are stored in the display currency and converted when it changes.
 - The packaged app has the Vulkan and CPU engines for the built-in model, not CUDA, to save 500 MB.

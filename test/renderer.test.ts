@@ -13,7 +13,6 @@ import { Accounts } from '../src/renderer/accounts/Accounts'
 import { Activity } from '../src/renderer/activity/Activity'
 import { Connections } from '../src/renderer/connections/Connections'
 import { day, longDay } from '../src/renderer/format'
-import { Goals } from '../src/renderer/goals/Goals'
 import { Investments } from '../src/renderer/investments/Investments'
 import { Overview } from '../src/renderer/overview/Overview'
 import { Settings } from '../src/renderer/settings/Settings'
@@ -54,7 +53,7 @@ test('all feature pages render the encrypted demo through the IPC and Zustand st
         vi.stubGlobal('window', { 'ush-finance': { call: (name: string) => invoke(handlers, name) } })
         expect((await reload()).isOk()).toBe(true)
         expect(useApp.getState().s?.accounts.length).toBeGreaterThan(0)
-        for (const Page of [Overview, Accounts, Investments, Activity, Goals, PhysicalAssets, Connections, Settings])
+        for (const Page of [Overview, Accounts, Investments, Activity, PhysicalAssets, Connections, Settings])
             expect(renderToStaticMarkup(createElement(Page))).toContain('<section')
     } finally {
         vi.unstubAllGlobals()

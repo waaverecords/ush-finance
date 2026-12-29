@@ -40,8 +40,8 @@ In **Settings** you can change that, give a category its own number of days or i
 ## Ask Claude about your money (MCP)
 
 On the **Connections** page, choose **Show the setup**. It gives you what to paste in the Claude desktop app, or one command for Claude Code.
-Claude can then query your net worth, accounts, holdings, transactions, cash flow, goals, physical assets and connections, and run projections.
-It can also add and delete physical assets and goals. A delete can't be undone.
+Claude can then query your net worth, accounts, holdings, transactions, cash flow, physical assets and connections, and run projections.
+It can also add and delete physical assets. A delete can't be undone.
 The Ush Finance window doesn't need to be open.
 
 ## Where things are kept
