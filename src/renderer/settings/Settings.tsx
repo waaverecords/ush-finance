@@ -1,10 +1,36 @@
 import { Fragment } from 'react'
+import { AU, CA, CH, EU, GB, NZ, US } from 'country-flag-icons/react/3x2'
 import { IconTrash as Trash2 } from '@tabler/icons-react'
 import { cap } from '../format'
 import { Button, Card, CardHeader, Input, FieldGroup, SegmentedControl, Select, SwitchRow } from '../ui'
 import { reload, useStateData } from '../store'
 import { call } from '../ipc'
 import { attempt } from '../attempt'
+
+const currencyFlags: Record<string, typeof CA> = {
+    CAD: CA,
+    USD: US,
+    EUR: EU,
+    GBP: GB,
+    AUD: AU,
+    NZD: NZ,
+    CHF: CH,
+}
+const currencyNames = new Intl.DisplayNames('en', { type: 'currency' })
+
+function currencyLabel(code: string) {
+    const Flag = currencyFlags[code]
+    return (
+        <span className="flex items-center gap-2.5">
+            {Flag && <Flag
+                aria-hidden="true"
+                className="h-[14px] w-[21px] shrink-0 rounded-[3px] ring-1 ring-line"
+            />}
+            <span className="font-semibold">{code}</span>
+            <span className="truncate text-xs text-soft">{currencyNames.of(code)}</span>
+        </span>
+    )
+}
 
 function Overrides({ save }: { save(b: object): unknown }) {
     const s = useStateData(),
@@ -176,7 +202,7 @@ export function Settings() {
                             aria-label="Currency"
                             value={x.currency}
                             onValueChange={(currency) => void save({ currency })}
-                            options={s.currencies.map((c) => [c, c])}
+                            options={s.currencies.map((c) => [c, currencyLabel(c)])}
                         />
                     </FieldGroup>
                     <FieldGroup

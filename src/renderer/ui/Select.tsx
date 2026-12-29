@@ -1,4 +1,5 @@
 import { Select as Base } from '@base-ui/react/select'
+import type { ReactNode } from 'react'
 import { IconChevronDown, IconCheck } from '@tabler/icons-react'
 import { twMerge } from 'tailwind-merge'
 import type { UIComponentProps } from './props'
@@ -8,7 +9,7 @@ type SelectProps = UIComponentProps<
     Base.Trigger.Props,
     {
         value: string;
-        options: [string, string][];
+        options: [string, ReactNode][];
         onValueChange(v: string): void
     }
 >
