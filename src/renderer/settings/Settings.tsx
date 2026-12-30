@@ -1,5 +1,5 @@
-import { Fragment } from 'react'
-import { AU, CA, CH, EU, GB, NZ, US } from 'country-flag-icons/react/3x2'
+import { Fragment, type ReactNode } from 'react'
+import { AU, BE, CA, CH, DE, ES, EU, FR, GB, IE, IT, NL, NZ, US } from 'country-flag-icons/react/3x2'
 import { IconTrash as Trash2 } from '@tabler/icons-react'
 import { cap } from '../format'
 import { Button, Card, CardHeader, Input, FieldGroup, SegmentedControl, Select, SwitchRow } from '../ui'
@@ -8,6 +8,21 @@ import { call } from '../ipc'
 import { attempt } from '../attempt'
 import { ThemePicker } from './ThemePicker'
 
+const countryFlags: Record<string, typeof CA> = {
+    AU,
+    BE,
+    CA,
+    CH,
+    DE,
+    ES,
+    FR,
+    GB,
+    IE,
+    IT,
+    NL,
+    NZ,
+    US,
+}
 const currencyFlags: Record<string, typeof CA> = {
     CAD: CA,
     USD: US,
@@ -19,17 +34,25 @@ const currencyFlags: Record<string, typeof CA> = {
 }
 const currencyNames = new Intl.DisplayNames('en', { type: 'currency' })
 
-function currencyLabel(code: string) {
-    const Flag = currencyFlags[code]
+function flagLabel(Flag: typeof CA | undefined, text: ReactNode) {
     return (
         <span className="flex items-center gap-2.5">
             {Flag && <Flag
                 aria-hidden="true"
                 className="h-[14px] w-[21px] shrink-0 rounded-[3px] ring-1 ring-line"
             />}
+            {text}
+        </span>
+    )
+}
+
+function currencyLabel(code: string) {
+    return flagLabel(
+        currencyFlags[code],
+        <>
             <span className="font-semibold">{code}</span>
             <span className="truncate text-xs text-soft">{currencyNames.of(code)}</span>
-        </span>
+        </>,
     )
 }
 
@@ -200,7 +223,10 @@ export function Settings() {
                             aria-label="Country"
                             value={x.country}
                             onValueChange={(country) => void save({ country })}
-                            options={Object.entries(s.countries)}
+                            options={Object.entries(s.countries).map(([code, name]) => [
+                                code,
+                                flagLabel(countryFlags[code], <span className="truncate">{name}</span>),
+                            ])}
                         />
                     </FieldGroup>
                     {text(
