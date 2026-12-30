@@ -32,11 +32,15 @@ const LIMITS: Record<string, [number, number]> = {
     days_between_checks: [1, 3650],
     confirm_pct: [5, 500],
 }
+/** Each has a stylesheet in src/renderer/themes. */
+export const THEMES = ['default', 'wallet', 'hush', 'loonie', 'ledger', 'bull']
 const CHOICES: Record<string, string[]> = {
     country: Object.keys(places.COUNTRIES),
     currency: places.CURRENCIES,
     distance: ['', 'km', 'miles'],
     theme: ['auto', 'light', 'dark'],
+    light_theme: THEMES,
+    dark_theme: THEMES,
     ai: ['auto', ...ai.ORDER],
     model: ['', ...ai.MODELS.map(m => m.size)],
 }
@@ -90,6 +94,7 @@ export function createApi(ctx: Context) {
             countries: Object.fromEntries(Object.entries(places.COUNTRIES).map(([k, v]) => [k, v.name])),
             currencies: places.CURRENCIES,
             categories: Object.keys(money.CATEGORIES),
+            themes: THEMES,
             connections: db.rows(con, 'SELECT id,kind,name,status,message,last_ok FROM connections ORDER BY name'),
             checking,
             syncing: !!syncing,

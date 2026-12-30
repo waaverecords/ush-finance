@@ -1,0 +1,11 @@
+[data-theme='wallet'] {
+    --base: light-dark(#e8f1ec, #08130f);
+    --ink: light-dark(#10231d, #eaf5f0);
+    --soft: light-dark(#4c655c, #90aba1);
+    --surface: light-dark(#ffffff, #162a23);
+    --accent: light-dark(#137964, #58c5a1);
+    --button: light-dark(#137964, #137964);
+    --glow-1: light-dark(#58c5a1, #137964);
+    --glow-2: light-dark(#ffbd96, #94563a);
+    --glow-3: light-dark(#cfe3b0, #1f5a6a);
+}

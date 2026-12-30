@@ -1,0 +1,11 @@
+[data-theme='bull'] {
+    --base: light-dark(#f0f4e1, #0c1207);
+    --ink: light-dark(#1b2310, #f1f6e6);
+    --soft: light-dark(#586344, #a0ac8a);
+    --surface: light-dark(#ffffff, #202a16);
+    --accent: light-dark(#4c6900, #c3ee4f);
+    --button: light-dark(#4c6900, #557312);
+    --glow-1: light-dark(#c2e25c, #5f8016);
+    --glow-2: light-dark(#8fd0b4, #1c5f4c);
+    --glow-3: light-dark(#f0dc7a, #6b5f1a);
+}

@@ -1,0 +1,11 @@
+[data-theme='hush'] {
+    --base: light-dark(#f4edf0, #0d0a1f);
+    --ink: light-dark(#1d1740, #f8f1ef);
+    --soft: light-dark(#5d567a, #aaa1c2);
+    --surface: light-dark(#ffffff, #211b40);
+    --accent: light-dark(#4a3a9c, #ffb892);
+    --button: light-dark(#4a3a9c, #5f4dc0);
+    --glow-1: light-dark(#ffc6a5, #4a3a9c);
+    --glow-2: light-dark(#b3a7f0, #a05f45);
+    --glow-3: light-dark(#f5b5c0, #33266f);
+}

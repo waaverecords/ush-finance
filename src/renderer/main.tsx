@@ -1,4 +1,4 @@
-import './themes/default.css'
+import './style.css'
 import appIcon from '../../build/icon.svg'
 import { StrictMode, useEffect, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -24,6 +24,7 @@ import { AsyncButton, Button, Badge, Tooltip, Toasts, say, toasts } from './ui'
 import { go, reload, useApp, type Page } from './store'
 import { call } from './ipc'
 import { attempt } from './attempt'
+import { showThemes } from './theme'
 import { Overview } from './overview/Overview'
 import { Accounts } from './accounts/Accounts'
 import { Investments } from './investments/Investments'
@@ -107,6 +108,11 @@ function App() {
     useEffect(() => {
         document.title = page === 'overview' ? 'Ush Finance' : `Ush Finance - ${PAGES[page][0]}`
     }, [page])
+    const light = s?.settings.light_theme,
+        dark = s?.settings.dark_theme
+    useEffect(() => {
+        if (light && dark) showThemes(light, dark)
+    }, [light, dark])
     useEffect(() => {
         const t = setInterval(() => useApp.setState({ now: Date.now() }), 60_000)
         return () => clearInterval(t)

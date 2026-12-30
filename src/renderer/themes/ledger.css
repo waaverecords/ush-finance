@@ -1,0 +1,11 @@
+[data-theme='ledger'] {
+    --base: light-dark(#f0eee8, #0e0e0f);
+    --ink: light-dark(#1d1c19, #f1efe9);
+    --soft: light-dark(#5f5c54, #a4a19a);
+    --surface: light-dark(#ffffff, #232325);
+    --accent: light-dark(#3b3f46, #e2dcc8);
+    --button: light-dark(#3b3f46, #605e58);
+    --glow-1: light-dark(#d8cfb8, #5a574e);
+    --glow-2: light-dark(#b9c2cc, #3d4651);
+    --glow-3: light-dark(#e0d3c0, #4d4338);
+}

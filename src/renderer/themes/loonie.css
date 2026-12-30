@@ -1,0 +1,11 @@
+[data-theme='loonie'] {
+    --base: light-dark(#f6f0df, #12100a);
+    --ink: light-dark(#2a220d, #f8f3e4);
+    --soft: light-dark(#6a5f43, #b3a88a);
+    --surface: light-dark(#ffffff, #2a2415);
+    --accent: light-dark(#805c00, #f2c94c);
+    --button: light-dark(#805c00, #8a660e);
+    --glow-1: light-dark(#f3cd58, #8f6a10);
+    --glow-2: light-dark(#e3c9a0, #5e4420);
+    --glow-3: light-dark(#f0e2a0, #4a5230);
+}

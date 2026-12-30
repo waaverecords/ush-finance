@@ -1,0 +1,138 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import './themes/default.css';
+@import './themes/wallet.css';
+@import './themes/hush.css';
+@import './themes/loonie.css';
+@import './themes/ledger.css';
+@import './themes/bull.css';
+
+/* The app switches Electron's own theme, so light-dark() follows both the computer and the setting.
+   Each theme sets its own colors in its stylesheet. These are the same for all of them, or made from theirs. */
+:root {
+    color-scheme: light dark;
+    --panel: light-dark(color-mix(in srgb, var(--surface) 66%, transparent), color-mix(in srgb, var(--surface) 58%, transparent));
+    --raised: light-dark(color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--surface) 94%, transparent));
+    --fill: light-dark(color-mix(in srgb, var(--ink) 5.5%, transparent), rgb(255 255 255 / 0.065));
+    --line: light-dark(color-mix(in srgb, var(--ink) 9%, transparent), rgb(255 255 255 / 0.085));
+    --edge: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.1));
+    --good: light-dark(#0b7a3b, #46c97e);
+    --bad: light-dark(#c02b2f, #ff8385);
+    --warn: light-dark(#8a5a00, #eab54a);
+    --cash: light-dark(#257de0, #338ced);
+    --investments: light-dark(#f47230, #e76624);
+    --retirement: light-dark(#00b894, #00a888);
+    --crypto: light-dark(#f2a600, #d28e05);
+    --physical-assets: light-dark(#ee7fac, #e24d8b);
+    --debt: light-dark(#7d8999, #7b889a);
+}
+
+@theme inline {
+    --color-on-button: white;
+    --color-scrim: black;
+    --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.2);
+    --color-cash: var(--cash);
+    --color-investments: var(--investments);
+    --color-retirement: var(--retirement);
+    --color-crypto: var(--crypto);
+    --color-physical-assets: var(--physical-assets);
+    --color-debt: var(--debt);
+    --font-sans: 'Geist Variable', 'Segoe UI Variable', system-ui, sans-serif;
+    --color-ink: var(--ink);
+    --color-soft: var(--soft);
+    --color-panel: var(--panel);
+    --color-raised: var(--raised);
+    --color-fill: var(--fill);
+    --color-line: var(--line);
+    --color-accent: var(--accent);
+    --color-button: var(--button);
+    --color-good: var(--good);
+    --color-bad: var(--bad);
+    --color-warn: var(--warn);
+}
+
+@layer base {
+    html, body, #root { height: 100%; }
+    body {
+        margin: 0; overflow: hidden; color: var(--ink); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
+    }
+    body, .top-bar::before {
+        background-color: var(--base);
+        background-attachment: fixed;
+        background-image:
+            radial-gradient(60rem 42rem at 88% -12%, light-dark(color-mix(in srgb, var(--glow-1) 50%, transparent), color-mix(in srgb, var(--glow-1) 38%, transparent)), transparent 70%),
+            radial-gradient(52rem 40rem at -8% 38%, light-dark(color-mix(in srgb, var(--glow-2) 42%, transparent), color-mix(in srgb, var(--glow-2) 26%, transparent)), transparent 70%),
+            radial-gradient(48rem 36rem at 66% 112%, light-dark(color-mix(in srgb, var(--glow-3) 38%, transparent), color-mix(in srgb, var(--glow-3) 20%, transparent)), transparent 70%);
+    }
+    /* A hand over everything that reacts to a click. Text inputs keep the browser's I-beam. */
+    :is(a[href], button, summary, [role='button'], [role='switch'], [role='option'], label:has([role='switch'])) { cursor: pointer; }
+    ::-webkit-calendar-picker-indicator { cursor: pointer; }
+    :is(button:disabled, [data-disabled], label:has([data-disabled])) { cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    ::selection { background: light-dark(color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 35%, transparent)); }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    main::-webkit-scrollbar-track:vertical { margin-top: var(--bar-height); }
+    ::-webkit-scrollbar-thumb { background: var(--line); background-clip: padding-box; border: 2px solid transparent; border-radius: 9px; }
+    input, textarea, .select-text { user-select: text; }
+    input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+}
+
+.top-bar {
+    backdrop-filter: blur(16px);
+}
+.top-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, black 15%, rgb(0 0 0 / 0.867) 55%, rgb(0 0 0 / 0.5));
+}
+@media (prefers-reduced-transparency: reduce) {
+    .top-bar::before { mask-image: none; }
+}
+
+@utility glass {
+    background: var(--panel);
+    backdrop-filter: blur(28px) saturate(1.5);
+    border: 1px solid var(--line);
+    box-shadow: inset 0 1px 0 var(--edge), 0 1px 2px rgb(15 25 40 / 0.04), 0 12px 32px -18px light-dark(rgb(30 50 80 / 0.28), rgb(0 0 0 / 0.7));
+}
+@utility glass-raised {
+    background: var(--raised);
+    backdrop-filter: blur(40px) saturate(1.6);
+    border: 1px solid var(--line);
+    box-shadow: inset 0 1px 0 var(--edge), 0 24px 64px -16px light-dark(rgb(20 35 60 / 0.35), rgb(0 0 0 / 0.75));
+}
+/* A theme's colors in a ball. Set data-theme and a color scheme on the same element. */
+@utility theme-orb {
+    background:
+        radial-gradient(circle at 78% 18%, var(--accent), transparent 62%),
+        radial-gradient(circle at 12% 88%, var(--glow-2), transparent 58%),
+        radial-gradient(circle at 92% 96%, var(--glow-3), transparent 50%),
+        var(--base);
+    box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.14));
+}
+/* The app's background and glass, for a small picture of a theme. */
+@utility theme-window {
+    background:
+        radial-gradient(90% 90% at 90% -10%, color-mix(in srgb, var(--glow-1) 55%, transparent), transparent),
+        radial-gradient(80% 90% at 0 70%, color-mix(in srgb, var(--glow-2) 45%, transparent), transparent),
+        var(--base);
+}
+@utility theme-pane { background: color-mix(in srgb, var(--surface) 72%, transparent); }
+@utility num { font-variant-numeric: tabular-nums; }
+@utility drag { -webkit-app-region: drag; }
+@utility no-drag { -webkit-app-region: no-drag; }
+
+/* Overlays fade and settle; Base UI marks the first and last frames. */
+@utility appear {
+    transition: opacity 160ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    &[data-starting-style], &[data-ending-style] { opacity: 0; transform: scale(0.98); }
+}
+@utility slide {
+    transition: opacity 180ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    &[data-starting-style], &[data-ending-style] { opacity: 0; transform: translateX(32px); }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 1ms !important; animation-duration: 1ms !important; } }
+@media (prefers-reduced-transparency: reduce) { :root { --panel: var(--surface); --raised: var(--surface); } }

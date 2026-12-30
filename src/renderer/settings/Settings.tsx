@@ -6,6 +6,7 @@ import { Button, Card, CardHeader, Input, FieldGroup, SegmentedControl, Select, 
 import { reload, useStateData } from '../store'
 import { call } from '../ipc'
 import { attempt } from '../attempt'
+import { ThemePicker } from './ThemePicker'
 
 const currencyFlags: Record<string, typeof CA> = {
     CAD: CA,
@@ -130,18 +131,33 @@ export function Settings() {
     return (
         <div className="space-y-4">
             <Card>
-                <CardHeader title="Look" />
+                <CardHeader title="Appearance" />
                 <div className="flex items-center justify-between gap-6 pb-2">
-                    <span className="text-[13px] font-medium">Theme</span>
+                    <span className="text-[13px] font-medium">Color scheme</span>
                     <SegmentedControl
-                        aria-label="Theme"
+                        aria-label="Color scheme"
                         value={x.theme ?? 'auto'}
                         onValueChange={(theme) => void save({ theme })}
                         options={[
-                            ['auto', 'Same as computer'],
+                            ['auto', 'System'],
                             ['light', 'Light'],
                             ['dark', 'Dark'],
                         ]}
+                    />
+                </div>
+                <div className="mt-2 text-[13px] font-medium">Themes</div>
+                <div className="mt-2 mb-3 grid gap-3 sm:grid-cols-2">
+                    <ThemePicker
+                        mode="light"
+                        value={x.light_theme}
+                        themes={s.themes}
+                        onValueChange={(light_theme) => void save({ light_theme })}
+                    />
+                    <ThemePicker
+                        mode="dark"
+                        value={x.dark_theme}
+                        themes={s.themes}
+                        onValueChange={(dark_theme) => void save({ dark_theme })}
                     />
                 </div>
                 <SwitchRow

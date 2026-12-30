@@ -62,7 +62,9 @@ export const DEFAULTS: Row = {
     auto_prices: true,
     confirm_pct: 50, // a bigger price change than this waits for the user
     days_between_checks: 30,
-    theme: 'auto',
+    theme: 'auto', // auto | light | dark; which of the two themes below shows
+    light_theme: 'default',
+    dark_theme: 'default',
     hide_amounts: false,
     asking_discount_pct: 10,
     overrides: {}, // per category: { car: { days_between_checks: 90, asking_discount_pct: 5 } }, see money.settingFor

@@ -18,7 +18,7 @@ Electron, React, TypeScript, Tailwind 4, Base UI, Zustand, Tabler icons and encr
 - Keep business logic in the accounts, finance, pricing and settings folders. Shared infrastructure lives directly under `src/main`.
 - Add a new numbered SQL file to `src/main/migrations/` for every schema change. Leave applied files intact. Use named bindings such as `:id` and `{ id }`.
 - The desktop and MCP processes use the same password store. Never log or export the database key. Test upgrades with disposable data.
-- Keep renderer pages and forms in feature folders. Follow `src/renderer/README.md` and `src/renderer/ui/README.md`. Each theme has one stylesheet.
+- Keep renderer pages and forms in feature folders. Follow `src/renderer/README.md` and `src/renderer/ui/README.md`. Each theme has one stylesheet in `src/renderer/themes`, imported by `style.css` and listed in `THEMES` in `api.ts`. The light and dark themes are chosen separately; the `theme` setting only says which one shows.
 - Use neverthrow Result or ResultAsync for fallible operations. Handle errors at the caller and keep IPC replies serializable.
 
 ## What the user asked for
@@ -27,7 +27,7 @@ Electron, React, TypeScript, Tailwind 4, Base UI, Zustand, Tabler icons and encr
 - An MCP server that can query everything, so that LLMs can do estimates and strategies for net worth. The user had goals and the retirement plan removed.
 - Values of car, TV, LEGO, Pokémon cards and furniture found and kept fresh by the app itself.
 - One AI, the first available of: Claude Code subscription, Codex subscription, Ollama, a model the app downloads and runs. Local models must fit the graphics card.
-- A sleek, professional glass look, light and dark, with Base UI. Everything that deletes uses the trash icon; X only closes.
+- A sleek, professional glass look, light and dark, with Base UI. Everything that deletes uses the trash icon; X only closes. Themes get varied colors and names from money and from Ush itself (sleepy, "hush", the logo), never from another app.
 - Opening the app must not contact Plaid. Only a refresh does. A test checks this.
 - Never make them set up their keys and connections again.
 - The user's country, the currency and other useful settings are taken into account.
